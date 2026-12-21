@@ -29,6 +29,35 @@ function mail_send(string $to, string $subject, string $html, ?string $replyTo =
         file_put_contents(STORAGE_DIR . '/mail.log', "To: $to\nSubject: $subject\n\n$html\n\n-----\n", FILE_APPEND);
         return true;
     }
+    // Brevo (transactional email API) when a key is saved: far better inbox delivery
+    // for Sky, Yahoo, Outlook and Gmail than the web server's own mail().
+    if (setting('brevo_api_key', '') !== '') {
+        $fromName = preg_match('/^\s*"?([^"<]+?)"?\s*</', $from, $n) ? trim($n[1]) : (string) setting('site_name', 'Roam365');
+        $payload = [
+            'sender' => ['name' => $fromName, 'email' => $fromAddr],
+            'to' => [['email' => $to]],
+            'replyTo' => ['email' => (string) ($replyTo ?: setting('support_email'))],
+            'subject' => $subject,
+            'htmlContent' => $html,
+            'textContent' => $text,
+        ];
+        $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_HTTPHEADER => ['api-key: ' . setting('brevo_api_key'), 'content-type: application/json', 'accept: application/json'],
+            CURLOPT_POSTFIELDS => json_encode($payload),
+        ]);
+        $res = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($code >= 200 && $code < 300) {
+            setting_set('mail_last', 'Brevo OK ' . now());
+            return true;
+        }
+        setting_set('mail_last', 'Brevo failed (' . $code . ') ' . now() . ': ' . substr((string) $res, 0, 200) . '. Fell back to server mail.');
+    }
     return mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, implode("\r\n", $headers), '-f' . $fromAddr);
 }
 
