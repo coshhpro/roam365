@@ -166,4 +166,84 @@ return [
             ['Will it work on trains?', 'Yes, on land networks, though coverage drops in long tunnels.'],
         ],
     ],
+    'croatia-esim-guide' => [
+        'dest' => 'croatia',
+        'name' => 'Croatia',
+        'title' => 'Croatia eSIM guide: data for Dubrovnik, Split, Hvar and the islands',
+        'desc' => 'Visiting Dubrovnik, Split or island hopping in Croatia? How much data you need, island coverage and the price of a Croatia eSIM.',
+        'intro' => 'Croatia is one of the UK\'s fastest-growing holiday destinations, from city breaks in Dubrovnik to sailing round the islands. A Croatia eSIM gives you local data for ferries, maps and bookings without daily roaming fees.',
+        'places' => ['Dubrovnik and the Pelješac peninsula', 'Split, Hvar, Brač and Korčula', 'Zadar, Šibenik and the Krka and Plitvice national parks', 'Istria: Pula, Rovinj and Poreč'],
+        'sections' => [
+            ['Island hopping and sailing', 'Ferry and catamaran timetables, marina bookings and maps use more data than you\'d think. For an island-hopping or sailing trip, 5–10GB or an Unlimited plan is the safe choice. Coverage is good near the coast and in harbours, but can drop between islands.'],
+            ['Combining Croatia with other countries?', 'Popular add-ons like Montenegro (Kotor) and Bosnia (Mostar) are day trips from Dubrovnik. The Europe plan covers Croatia plus 30+ other countries; check the country list on the plan page for your route.'],
+            ['Cruise stop in Dubrovnik or Split?', 'An eSIM works on land networks while you\'re in port. Out at sea, ships use their own satellite network, so turn data roaming off on your UK SIM to avoid charges.'],
+        ],
+        'faqs' => [
+            ['Is Croatia in the EU?', 'Yes, and it uses the euro. Whether your UK network charges for roaming there depends on your plan, so check before you go. A Croatia eSIM is one fixed price.'],
+            ['How much data for a week in Split?', 'For maps, WhatsApp and photos, 3–5GB is usually plenty for a week. Choose more if you\'ll stream or hotspot a laptop.'],
+        ],
+    ],
+    'cyprus-esim-guide' => [
+        'dest' => 'cyprus',
+        'name' => 'Cyprus',
+        'title' => 'Cyprus eSIM guide: data for Paphos, Limassol, Ayia Napa and Larnaca',
+        'desc' => 'Going to Paphos, Ayia Napa or Limassol? How a Cyprus eSIM works, how much data you need and what it costs.',
+        'intro' => 'Cyprus is a year-round favourite for UK travellers. A Cyprus eSIM gives you local 4G/5G data from the moment you land at Paphos or Larnaca, at one fixed price.',
+        'places' => ['Paphos and Coral Bay', 'Limassol', 'Ayia Napa and Protaras', 'Larnaca and Nicosia'],
+        'sections' => [
+            ['Visiting the north of the island?', 'Northern Cyprus uses different mobile networks from the Republic of Cyprus. If you plan to cross the Green Line (for example to Kyrenia or Famagusta), check the coverage notes on the plan page or message us before you buy, so we can point you to the right plan.'],
+            ['Winter sun in Cyprus', 'Cyprus is one of the warmest places in Europe in winter. For a long winter stay, an Unlimited plan for 15 or 30 days means you never have to watch your data.'],
+        ],
+        'faqs' => [
+            ['Is Cyprus in the EU?', 'The Republic of Cyprus is in the EU and uses the euro. UK networks\' roaming charges there depend on your plan.'],
+            ['Can I keep my UK number?', 'Yes. Your UK SIM stays in for calls and texts, and the eSIM handles data.'],
+        ],
+    ],
+    'morocco-esim-guide' => [
+        'dest' => 'morocco',
+        'name' => 'Morocco',
+        'title' => 'Morocco eSIM guide: data for Marrakech, Agadir and Fes',
+        'desc' => 'UK roaming in Morocco can be expensive. How a Morocco eSIM works for Marrakech, Agadir and Fes, how much data you need and prices.',
+        'intro' => 'Morocco is outside Europe, so roaming on a UK SIM there can be expensive. A Morocco eSIM gives you local data for maps in the medina, taxi apps and staying in touch.',
+        'places' => ['Marrakech and the Atlas Mountains', 'Agadir and Taghazout', 'Fes, Chefchaouen and Tangier', 'Essaouira and the Sahara tours'],
+        'sections' => [
+            ['Navigating the medina', 'The old medinas in Marrakech and Fes are a maze. Offline maps help, but having data means you can use live maps, look up riads and message your host when you get lost.'],
+            ['Desert and mountain trips', 'Coverage is good in cities and along main roads, but can be weak or missing deep in the Atlas or the Sahara. Download offline maps before you head out.'],
+            ['Turn off roaming on your UK SIM', 'Before you land, turn off data roaming on your UK line so it can\'t run up charges in the background. Use the eSIM for data.'],
+        ],
+        'faqs' => [
+            ['Will WhatsApp work?', 'Yes, WhatsApp messages work normally over eSIM data.'],
+        ],
+    ],
+    'japan-esim-guide' => [
+        'dest' => 'japan',
+        'name' => 'Japan',
+        'title' => 'Japan eSIM guide: data for Tokyo, Kyoto, Osaka and beyond',
+        'desc' => 'Travelling to Japan? Why an eSIM beats pocket Wi-Fi for most visitors, how much data you need for Tokyo and Kyoto, and prices.',
+        'intro' => 'Japan is a long way to go to be without data. Train apps, translation and maps make a trip much easier, and an eSIM gives you all of that without carrying a pocket Wi-Fi device.',
+        'places' => ['Tokyo and Yokohama', 'Kyoto, Osaka and Nara', 'Hiroshima and Miyajima', 'Hokkaido and the Japanese Alps'],
+        'sections' => [
+            ['eSIM or pocket Wi-Fi?', 'A pocket Wi-Fi device has to be collected, charged and returned, and only works when you carry it. An eSIM lives in your phone, so it\'s simpler for most solo travellers and couples. Groups sharing one connection sometimes still prefer pocket Wi-Fi.'],
+            ['How much data for Japan?', 'Translation apps, train route planners and maps all use data. For a two-week trip, 10–20GB or an Unlimited plan is the comfortable choice.'],
+            ['Trains and coverage', 'Coverage is excellent in cities and on the Shinkansen, though it can drop briefly in long tunnels.'],
+        ],
+        'faqs' => [
+            ['Do I get a Japanese phone number?', 'No, Roam365 eSIMs are data-only. Use WhatsApp, FaceTime or other apps for calls over data.'],
+        ],
+    ],
+    'mexico-esim-guide' => [
+        'dest' => 'mexico',
+        'name' => 'Mexico',
+        'title' => 'Mexico eSIM guide: data for Cancún, Tulum and the Riviera Maya',
+        'desc' => 'Heading to Cancún, Tulum or Playa del Carmen? UK roaming in Mexico is expensive. How a Mexico eSIM works and what it costs.',
+        'intro' => 'Mexico is a long-haul favourite, and UK roaming there can cost a lot. A Mexico eSIM gives you local data for transfers, excursions and staying in touch on a two-week all-inclusive.',
+        'places' => ['Cancún and the Hotel Zone', 'Playa del Carmen, Tulum and the Riviera Maya', 'Cozumel and Isla Mujeres', 'Mexico City'],
+        'sections' => [
+            ['All-inclusive with resort Wi-Fi?', 'Resort Wi-Fi often only covers the lobby or is slow at busy times. Your own data means maps, messages and photos work by the pool, on transfers and on trips to Chichén Itzá or the cenotes.'],
+            ['Two weeks away?', 'For a fortnight, a 10GB plan or a 15-day Unlimited plan covers most people comfortably.'],
+        ],
+        'faqs' => [
+            ['Turn off roaming on my UK SIM?', 'Yes. Switch off data roaming on your UK line before you land so it can\'t use expensive data in the background.'],
+        ],
+    ],
 ];
