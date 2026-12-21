@@ -48,7 +48,7 @@ function esim_err(array $res): string
 
 function esim_balance_usd(): ?float
 {
-    if (demo_mode()) {
+    if (setting('esim_access_code', '') === '') {
         return null;
     }
     $r = esim_call('/balance/query');
