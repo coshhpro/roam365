@@ -17,6 +17,6 @@
 <label>WhatsApp number (international, no +)<input name="whatsapp" value="<?= e(setting('whatsapp')) ?>"></label>
 <label class="check"><input type="checkbox" name="demo_mode" value="1" <?= setting('demo_mode', '1') === '1' ? 'checked' : '' ?>> Preview mode (no real eSIMs ordered)</label>
 <label>New admin password (optional)<input name="new_password" type="password" autocomplete="new-password" minlength="12"></label>
-<p class="small muted">Cron job (every 5 minutes in cPanel): <code>curl -s "<?= e(base_url('cron?key=' . setting('cron_key', ''))) ?>" &gt;/dev/null</code></p></div>
+<p class="small muted">Background job last ran: <?= e(setting('last_cron', 'never')) ?> (cPanel cron every 5 minutes: <code>/opt/cpanel/ea-php83/root/usr/bin/php /home/roam365co/roam365_app/app/cron.php</code>)</p></div>
 <p><button class="btn" name="action" value="save">Save</button> <button class="btn btn-ghost" name="action" value="test">Save and test connections</button></p>
 </form>
