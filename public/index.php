@@ -38,9 +38,13 @@ if (str_starts_with($path, '/admin')) {
 
 switch (true) {
     case $path === '/':
+        if (!db()->query('SELECT COUNT(*) FROM plans')->fetchColumn()) {
+            catalog_sync(); // first visit: fill the catalogue
+        }
+        $count = count(locations_all());
         render('home', [
-            'title' => 'Travel eSIMs for 150+ countries, from £2.99',
-            'description' => 'Affordable travel eSIM data for Spain, Turkey, Greece, the USA and 150+ destinations. Instant QR code by email, no roaming charges. UK-run by Hosts365.',
+            'title' => "Travel eSIMs for $count destinations, from £2.99",
+            'description' => "Affordable travel eSIM data for Spain, Turkey, Greece, the USA and $count destinations. Instant QR code by email, no roaming charges. UK-run by Hosts365.",
             'popular' => locations_popular(),
             'all' => locations_all(),
         ]);
