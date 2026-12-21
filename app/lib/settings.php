@@ -50,6 +50,20 @@ function setting_set(string $key, ?string $value): void
     $st->execute([$key, $value]);
 }
 
+// Unlimited (day pass) prices in £ by trip length. 0 = not offered in that band.
+const UNLIMITED_DAYS = [3, 5, 7, 10, 15, 30];
+const DEFAULT_UNLIMITED = [
+    'standard' => [3 => 8.99, 5 => 14.99, 7 => 18.99, 10 => 25.99, 15 => 34.99, 30 => 52.99],
+    'longhaul' => [3 => 9.99, 5 => 15.99, 7 => 21.99, 10 => 28.99, 15 => 38.99, 30 => 57.99],
+    'premium' => [3 => 14.99, 5 => 22.99, 7 => 29.99, 10 => 39.99, 15 => 54.99, 30 => 0],
+];
+
+function unlimited_prices(): array
+{
+    $b = json_decode((string) setting('unlimited_prices', ''), true);
+    return is_array($b) && $b ? $b : DEFAULT_UNLIMITED;
+}
+
 function bands(): array
 {
     $json = setting('bands', '');

@@ -1,17 +1,19 @@
 <?php
 declare(strict_types=1);
 
-function order_create(array $plan, float $price, string $email): array
+function order_create(array $plan, float $price, string $email, int $days = 0): array
 {
     $pdo = db();
     $token = random_token(16);
-    $st = $pdo->prepare('INSERT INTO orders(token, ref, status, email, package_code, plan_name, location_slug, amount_pence, cost_usd, created_at, updated_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+    $st = $pdo->prepare('INSERT INTO orders(token, ref, status, email, package_code, plan_name, location_slug, amount_pence, cost_usd, period_days, created_at, updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
     $tmpRef = 'TMP-' . $token;
     $loc = location_get($plan['location_slug']);
-    $planName = ($loc['name'] ?? '') . ' ' . gb_label((float) $plan['gb']) . ' · ' . (int) $plan['days'] . ' days';
+    $planName = $days > 0
+        ? preg_replace('/\s*\(.*\)$/', '', (string) ($loc['name'] ?? '')) . ' Unlimited · ' . $days . ' days'
+        : ($loc['name'] ?? '') . ' ' . gb_label((float) $plan['gb']) . ' · ' . (int) $plan['days'] . ' days';
     $st->execute([$token, $tmpRef, 'pending_payment', $email, $plan['package_code'], trim($planName), $plan['location_slug'],
-        (int) round($price * 100), (float) $plan['cost_usd'], now(), now()]);
+        (int) round($price * 100), (float) $plan['cost_usd'] * max(1, $days), $days ?: null, now(), now()]);
     $id = (int) $pdo->lastInsertId();
     $ref = 'R365-' . str_pad((string) (1000 + $id), 6, '0', STR_PAD_LEFT);
     $pdo->prepare('UPDATE orders SET ref = ? WHERE id = ?')->execute([$ref, $id]);
@@ -73,8 +75,10 @@ function order_fulfil(array $order): void
         return;
     }
     $plan = plan_get($order['package_code']);
-    $units = (int) round(((float) ($plan['cost_usd'] ?? $order['cost_usd'])) * 10000);
-    $res = esim_order($order['ref'], $order['package_code'], $units);
+    $days = (int) ($order['period_days'] ?? 0);
+    $unitCost = $plan ? (float) $plan['cost_usd'] : (float) $order['cost_usd'] / max(1, $days);
+    $units = (int) round($unitCost * 10000);
+    $res = esim_order($order['ref'], $order['package_code'], $units, $days);
     if (!esim_ok($res)) {
         order_update($id, ['status' => 'failed', 'last_error' => esim_err($res)]);
         log_event($id, 'esim_error', esim_err($res));

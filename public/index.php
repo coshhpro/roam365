@@ -51,6 +51,10 @@ switch (true) {
         break;
 
     case $path === '/destinations':
+        $q = trim((string) ($_GET['q'] ?? ''));
+        if ($q !== '' && ($hit = search_destination($q))) {
+            redirect('/esim/' . $hit['slug']); // straight to the country
+        }
         render('destinations', [
             'title' => 'All eSIM destinations',
             'description' => 'Choose from travel eSIMs for over 150 countries and regions. Instant delivery, no roaming charges.',
@@ -73,18 +77,25 @@ switch (true) {
             'description' => "Buy a $name eSIM for your trip: data plans from " . money(min(array_column($plans, 'price'))) . ', delivered instantly by email. No roaming charges, keep your UK number for calls and texts.',
             'loc' => $loc,
             'plans' => $plans,
+            'unlimited' => location_unlimited($loc),
+            'regional' => $loc['is_region'] ? [] : regions_covering($loc),
         ]);
         break;
 
     case $path === '/checkout' && $method === 'POST':
         session_start();
         csrf_check();
-        $plan = plan_get((string) ($_POST['plan'] ?? ''));
+        [$code, $days] = array_pad(explode(':', (string) ($_POST['plan'] ?? ''), 2), 2, '0');
+        $days = (int) $days;
+        $plan = plan_get($code);
         $email = trim((string) ($_POST['email'] ?? ''));
         if (!$plan || $plan['hidden'] || !filter_var($email, FILTER_VALIDATE_EMAIL) || empty($_POST['compatible'])) {
             redirect('/esim/' . ($plan['location_slug'] ?? '') . '?error=1');
         }
-        $price = plan_price($plan);
+        if ((int) $plan['daily'] !== ($days > 0 ? 1 : 0)) {
+            redirect('/esim/' . $plan['location_slug'] . '?error=1');
+        }
+        $price = $days > 0 ? unlimited_price($plan, $days) : plan_price($plan);
         if ($price === null) {
             not_found();
         }
@@ -93,7 +104,7 @@ switch (true) {
             render('message', ['title' => 'Opening soon', 'heading' => 'We\'re opening very soon', 'text' => 'Roam365 isn\'t taking orders just yet. Please check back shortly, or WhatsApp us and we\'ll let you know when we\'re live.']);
             break;
         }
-        $order = order_create($plan, $price, $email);
+        $order = order_create($plan, $price, $email, $days);
         if (demo_mode() && setting('stripe_secret_key', '') === '') {
             // Demo: skip payment so the whole flow can be tried end to end.
             order_mark_paid($order, ['id' => 'demo', 'customer_details' => ['email' => $email]]);

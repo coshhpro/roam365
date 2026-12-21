@@ -13,3 +13,13 @@
 <?php endforeach; ?>
 </tbody></table></div>
 <p><button class="btn">Save plans</button></p></form>
+
+<?php if (!empty($unlimited)): $u = $unlimited['plan']; $fx = (float) setting('usd_to_gbp', '0.80'); ?>
+<h2 class="h3" style="margin-top:2rem">Unlimited</h2>
+<p class="small muted"><?= e($u['name']) ?> (<?= e($u['package_code']) ?>) · wholesale $<?= number_format((float) $u['cost_usd'], 2) ?>/day · then <?= e($u['fup'] ?: '512 Kbps') ?>. Prices come from the band under Prices.</p>
+<div class="table-wrap"><table class="table"><thead><tr><th>Days</th><th>Price</th><th>Wholesale</th><th>Profit before VAT</th></tr></thead><tbody>
+<?php foreach ($unlimited['options'] as $d => $price): $c = $u['cost_usd'] * $d * $fx; $fee = $price * 0.015 + 0.20; ?>
+<tr><td><?= $d ?></td><td><?= money($price) ?></td><td><?= money($c) ?></td><td><?= money($price - $c - $fee) ?></td></tr>
+<?php endforeach; ?>
+</tbody></table></div>
+<?php endif; ?>

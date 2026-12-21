@@ -90,6 +90,19 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   at INTEGER NOT NULL
 );
 SQL);
+    // Columns added after launch.
+    $add = [
+        'plans' => ['daily' => 'INTEGER NOT NULL DEFAULT 0', 'fup' => 'TEXT'],
+        'orders' => ['period_days' => 'INTEGER'],
+    ];
+    foreach ($add as $table => $cols) {
+        $have = array_column($pdo->query("PRAGMA table_info($table)")->fetchAll(PDO::FETCH_ASSOC), 'name');
+        foreach ($cols as $col => $def) {
+            if (!in_array($col, $have, true)) {
+                $pdo->exec("ALTER TABLE $table ADD COLUMN $col $def");
+            }
+        }
+    }
 }
 
 function now(): string

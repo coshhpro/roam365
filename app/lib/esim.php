@@ -62,15 +62,32 @@ function esim_packages(): array|string
     if (!esim_ok($r)) {
         return esim_err($r);
     }
-    return $r['obj']['packageList'] ?? [];
+    $list = $r['obj']['packageList'] ?? [];
+    // Day-pass (unlimited) plans are listed separately with dataType 2.
+    $d = esim_call('/package/list', ['locationCode' => '', 'type' => '', 'slug' => '', 'packageCode' => '', 'iccid' => '', 'dataType' => 2]);
+    if (esim_ok($d)) {
+        $codes = array_column($list, 'packageCode');
+        foreach ($d['obj']['packageList'] ?? [] as $p) {
+            if (!in_array($p['packageCode'] ?? '', $codes, true)) {
+                $p['dataType'] = 2;
+                $list[] = $p;
+            }
+        }
+    }
+    return $list;
 }
 
-function esim_order(string $transactionId, string $packageCode, int $priceUnits): array
+/** $days > 0 orders a day pass for that many days (cost = daily price x days). */
+function esim_order(string $transactionId, string $packageCode, int $priceUnits, int $days = 0): array
 {
+    $item = ['packageCode' => $packageCode, 'count' => 1, 'price' => $priceUnits];
+    if ($days > 0) {
+        $item['periodNum'] = $days;
+    }
     return esim_call('/esim/order', [
         'transactionId' => $transactionId,
-        'amount' => $priceUnits,
-        'packageInfoList' => [['packageCode' => $packageCode, 'count' => 1, 'price' => $priceUnits]],
+        'amount' => $priceUnits * max(1, $days),
+        'packageInfoList' => [$item],
     ]);
 }
 

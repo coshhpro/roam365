@@ -174,3 +174,16 @@ input[type=email],input[type=text],input[type=password],input[type=number],input
 .err{color:var(--err)}
 .inline{display:inline-flex;gap:.5rem;align-items:center;font-weight:600;margin:1rem 0}
 code{background:#EEF2F6;border-radius:6px;padding:.1rem .35rem;font-size:.85em;word-break:break-all}
+/* Instant search */
+.search{position:relative}
+.suggest{position:absolute;left:0;right:0;top:calc(100% + .4rem);background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:14px;box-shadow:0 12px 30px rgba(15,23,42,.14);list-style:none;margin:0;padding:.35rem;z-index:30;text-align:left}
+.suggest li{display:flex;align-items:center;gap:.65rem;padding:.6rem .7rem;border-radius:10px;cursor:pointer;color:var(--ink);font-weight:600}
+.suggest li img{width:26px;height:19px;border-radius:4px;object-fit:cover;flex:none}
+.suggest li em{margin-left:auto;font-style:normal;font-weight:500;font-size:.8rem;color:var(--slate)}
+.suggest li.on,.suggest li:hover{background:var(--sky)}
+/* Unlimited tab */
+.plan-tabs{margin-bottom:1.1rem}
+.tab-new{display:inline-block;margin-left:.35rem;font-size:.68rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:var(--teal);color:#fff;border-radius:999px;padding:.08rem .45rem;vertical-align:1px}
+.unl-note{background:var(--sky);border-radius:12px;padding:.75rem .9rem;font-size:.92rem;margin:0 0 1rem}
+.plan-per{grid-column:3;grid-row:2;text-align:right;margin-top:-.4rem}
+.plan-gb.unl{font-size:1.08rem}

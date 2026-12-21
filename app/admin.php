@@ -188,7 +188,7 @@ switch ($sub) {
         }
         $st = db()->prepare('SELECT * FROM plans WHERE location_slug = ? ORDER BY gb, days');
         $st->execute([$loc['slug']]);
-        admin_render('plans', ['title' => $loc['name'] . ' plans', 'loc' => $loc, 'plans' => $st->fetchAll()]);
+        admin_render('plans', ['title' => $loc['name'] . ' plans', 'loc' => $loc, 'plans' => array_values(array_filter($st->fetchAll(), fn ($p) => !(int) $p['daily'])), 'unlimited' => location_unlimited($loc)]);
         break;
 
     case '/pricing':
@@ -204,6 +204,17 @@ switch ($sub) {
             }
             unset($band);
             setting_set('bands', json_encode($b));
+            $u = unlimited_prices();
+            foreach ($u as $k => &$row) {
+                foreach (UNLIMITED_DAYS as $d) {
+                    $v = $_POST['unl'][$k][$d] ?? null;
+                    if ($v !== null && $v !== '') {
+                        $row[$d] = round(max(0, (float) $v), 2);
+                    }
+                }
+            }
+            unset($row);
+            setting_set('unlimited_prices', json_encode($u));
             setting_set('usd_to_gbp', (string) max(0.5, min(1.2, (float) ($_POST['usd_to_gbp'] ?? 0.8))));
             admin_flash('Prices saved.');
             redirect('/admin/pricing');

@@ -4,11 +4,13 @@
       <p class="eyebrow">Travel eSIMs · <?= count($all) ?> destinations</p>
       <h1>Land, switch on, <span class="hl">you're online.</span></h1>
       <p class="lead">Mobile data abroad without roaming charges. Buy in two minutes, get your eSIM by email straight away, and keep your UK number for calls and texts.</p>
-      <form class="search" action="/destinations" method="get" role="search">
+      <form class="search" action="/destinations" method="get" role="search" data-search>
         <label class="sr-only" for="q">Where are you going?</label>
         <input id="q" name="q" type="search" placeholder="Where are you going? e.g. Spain" autocomplete="off" data-search-input>
         <button class="btn" type="submit">Find plans</button>
+        <ul class="suggest" data-suggest hidden role="listbox"></ul>
       </form>
+      <script type="application/json" id="search-index"><?= json_encode(search_index(), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
       <ul class="ticks">
         <li>Instant QR code by email</li><li>No contracts or top-up apps</li><li>UK support by email and WhatsApp</li>
       </ul>

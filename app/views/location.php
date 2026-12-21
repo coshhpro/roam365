@@ -26,7 +26,13 @@ $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
       <?php if (!empty($_GET['error'])): ?><p class="alert">Please choose a plan, enter your email and confirm your phone supports eSIM.</p><?php endif; ?>
       <?php if (!empty($_GET['cancelled'])): ?><p class="alert soft">Payment cancelled. Your plan is still here when you're ready.</p><?php endif; ?>
       <?php if (session_status() !== PHP_SESSION_ACTIVE) { session_start(); } echo csrf_field(); ?>
-      <fieldset>
+      <?php if (!empty($unlimited)): $u = $unlimited['plan']; $uDefault = isset($unlimited['options'][7]) ? 7 : array_key_first($unlimited['options']); ?>
+      <div class="tabs plan-tabs" role="tablist">
+        <button type="button" class="tab is-on" role="tab" aria-selected="true" data-plan-tab="data">Data plans</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-plan-tab="unl">Unlimited <span class="tab-new">New</span></button>
+      </div>
+      <?php endif; ?>
+      <fieldset data-plan-pane="data">
         <legend class="h3">Choose your data</legend>
         <div class="plan-list">
           <?php foreach ($plans as $p): ?>
@@ -42,6 +48,26 @@ $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
           <?php endforeach; ?>
         </div>
       </fieldset>
+      <?php if (!empty($unlimited)): ?>
+      <fieldset data-plan-pane="unl" hidden>
+        <legend class="h3">Unlimited data, by trip length</legend>
+        <p class="unl-note"><strong><?= e(gb_label((float) $u['gb'])) ?> a day at full speed</strong>, then unlimited at up to <?= e($u['fup'] ?: '512 Kbps') ?> until midnight. Fine for maps, WhatsApp and email; resets every day.</p>
+        <div class="plan-list">
+          <?php foreach ($unlimited['options'] as $d => $price): ?>
+          <label class="plan">
+            <input type="radio" name="plan" value="<?= e($u['package_code'] . ':' . $d) ?>" data-price="<?= e(money($price)) ?>" <?= $d === $uDefault ? 'data-default' : '' ?>>
+            <span class="plan-body">
+              <span class="plan-gb unl">Unlimited</span>
+              <span class="plan-days"><?= (int) $d ?> days</span>
+              <?php if ($d === $uDefault): ?><span class="badge">Most popular</span><?php endif; ?>
+              <span class="plan-price"><?= money($price) ?></span>
+              <span class="plan-per small muted"><?= money(floor($price / $d * 100) / 100) ?>/day</span>
+            </span>
+          </label>
+          <?php endforeach; ?>
+        </div>
+      </fieldset>
+      <?php endif; ?>
       <div class="checkout-box">
         <label for="email">Email for your eSIM</label>
         <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
@@ -74,6 +100,14 @@ $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
         <p class="flag-row"><?php foreach ($codes as $c): ?><img class="flag flag-sm" src="<?= e(flag_url($c)) ?>" alt="<?= e($c) ?>" title="<?= e($c) ?>" loading="lazy"><?php endforeach; ?></p>
       </div>
       <?php endif; ?>
+      <?php if (!empty($regional)): ?>
+      <div class="card">
+        <h2 class="h3">Visiting more countries?</h2>
+        <?php foreach ($regional as $r): ?>
+        <p class="small"><a href="/esim/<?= e($r['slug']) ?>"><?= e(preg_replace('/\s*\(.*\)$/', '', $r['name'])) ?></a> covers <?= e($short) ?> and <?= count(explode(',', $r['codes'])) - 1 ?> more countries<?= $r['from'] !== null ? ', from ' . money($r['from']) : '' ?>.</p>
+        <?php endforeach; ?>
+      </div>
+      <?php endif; ?>
       <div class="card vpn-card">
         <h2 class="h3">Using hotel Wi-Fi too?</h2>
         <p class="small">Keep your banking and logins private on public Wi-Fi with a <a href="https://hosts365.co.uk/our-plans/">Hosts365 VPN</a>.</p>
@@ -86,6 +120,7 @@ $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
   <div class="wrap faq-wrap">
     <h2><?= e($short) ?> eSIM questions</h2>
     <details><summary>How much data do I need for a week in <?= e($short) ?>?</summary><p>For maps, messaging and social media, 3–5GB is plenty for a week. If you'll stream video or use your phone as a hotspot, go for 10GB or more.</p></details>
+    <?php if (!empty($unlimited)): ?><details><summary>Is Unlimited really unlimited?</summary><p>You get <?= e(gb_label((float) $unlimited['plan']['gb'])) ?> a day at full 4G/5G speed. If you use that up, you stay connected at up to <?= e($unlimited['plan']['fup'] ?: '512 Kbps') ?> until the allowance resets the next day. That's fine for maps, messaging and email, but slower for video. Need lots of fast data in one day? Choose a data plan instead.</p></details><?php endif; ?>
     <details><summary>When should I install it?</summary><p>Install it at home on Wi-Fi a few days before you fly. The 30 days don't start until your phone connects to a network in <?= e($short) ?>.</p></details>
     <details><summary>Will I still get calls and texts on my UK number?</summary><p>Yes. Your UK SIM stays active for calls and texts (your network's roaming charges may apply to those). Set the eSIM as your mobile data line.</p></details>
     <details><summary>Can I get a refund?</summary><p>If you haven't installed the eSIM, yes. See our <a href="/refunds">refund policy</a>.</p></details>
