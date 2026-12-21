@@ -289,6 +289,11 @@ function unlimited_price(array $plan, int $days, ?array $loc = null): ?float
     // Safety net: never below wholesale x days + Stripe fees + 25%.
     $cost = (float) $plan['cost_usd'] * $days * (float) setting('usd_to_gbp', '0.80');
     $floor = ceil(($cost * 1.25 + 0.20) / 0.985) - 0.01;
+    // If the cost floor pushes the price more than 50% above the band price, don't offer
+    // that length at all (e.g. Mexico 30 days would be £108.99) rather than show a silly price.
+    if ($floor > $price * 1.5) {
+        return null;
+    }
     return max($price, (float) $floor);
 }
 
