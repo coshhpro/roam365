@@ -2,16 +2,16 @@
 <section class="page-hero">
   <div class="wrap">
     <p class="eyebrow">Order <?= e($order['ref']) ?></p>
-    <h1><?= $ready ? 'Your eSIM is ready' : e(order_status_label($order['status'])) ?></h1>
+    <h1><?= $ready ? 'Your eSIM is ready' : ($order['status'] === 'pending_payment' ? 'Confirming your payment' : e(order_status_label($order['status']))) ?></h1>
     <p class="lead"><?= e($order['plan_name']) ?> · <?= money($order['amount_pence'] / 100) ?></p>
   </div>
 </section>
 <section class="section tight">
   <div class="wrap">
   <?php if (!$ready && in_array($order['status'], ['pending_payment', 'paid', 'ordering'], true)): ?>
-    <div class="card center" data-poll="/order/<?= e($order['token']) ?>/status">
+    <div class="card center" data-poll="/order/<?= e($order['token']) ?>/status" data-status="<?= e($order['status']) ?>">
       <div class="spinner" aria-hidden="true"></div>
-      <h2 class="h3">Preparing your eSIM…</h2>
+      <h2 class="h3"><?= $order['status'] === 'pending_payment' ? 'Checking your payment with Stripe…' : 'Preparing your eSIM…' ?></h2>
       <p class="muted">This usually takes under a minute. We'll also email it to <?= e($order['email']) ?>. You can leave this page.</p>
     </div>
   <?php elseif (!$ready): ?>

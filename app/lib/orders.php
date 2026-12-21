@@ -47,11 +47,13 @@ function order_update(int $id, array $fields): void
 /** Called from the Stripe webhook when payment succeeds. Idempotent. */
 function order_mark_paid(array $order, array $session): void
 {
-    if (!in_array($order['status'], ['pending_payment'], true)) {
+    // Atomic: only one request (webhook, page check or cron) may move an order to paid.
+    $st = db()->prepare("UPDATE orders SET status = 'paid', updated_at = ? WHERE id = ? AND status = 'pending_payment'");
+    $st->execute([now(), $order['id']]);
+    if ($st->rowCount() !== 1) {
         return;
     }
     order_update((int) $order['id'], [
-        'status' => 'paid',
         'email' => $session['customer_details']['email'] ?? $order['email'],
         'name' => $session['customer_details']['name'] ?? null,
         'stripe_session' => $session['id'] ?? null,
@@ -74,7 +76,11 @@ function order_fulfil(array $order): void
         return;
     }
     $id = (int) $order['id'];
-    order_update($id, ['status' => 'ordering', 'attempts' => (int) $order['attempts'] + 1]);
+    $claim = db()->prepare("UPDATE orders SET status = 'ordering', attempts = attempts + 1, updated_at = ? WHERE id = ? AND status IN ('paid','failed') AND esim_order_no IS NULL");
+    $claim->execute([now(), $id]);
+    if ($claim->rowCount() !== 1) {
+        return; // another request is already placing this order
+    }
 
     if (demo_mode()) {
         order_update($id, ['esim_order_no' => 'DEMO' . $id]);
@@ -157,9 +163,27 @@ function order_poll(array $order): bool
 }
 
 /** Cron: finish orders that are paid but not yet ready. */
+/** Ask Stripe directly whether a checkout was paid (backup for a missed or slow webhook). */
+function order_check_stripe(array $order): array
+{
+    if ($order['status'] !== 'pending_payment' || empty($order['stripe_session'])) {
+        return $order;
+    }
+    $s = stripe_call('GET', '/checkout/sessions/' . rawurlencode((string) $order['stripe_session']));
+    if (($s['payment_status'] ?? '') === 'paid' && ($s['metadata']['order_token'] ?? $s['client_reference_id'] ?? '') === $order['token']) {
+        log_event((int) $order['id'], 'stripe_check', 'Payment confirmed directly with Stripe');
+        order_mark_paid($order, $s);
+        return order_by('id', (string) $order['id']);
+    }
+    return $order;
+}
+
 function orders_retry_pending(): int
 {
     $n = 0;
+    foreach (db()->query("SELECT * FROM orders WHERE status = 'pending_payment' AND stripe_session IS NOT NULL AND created_at > datetime('now','-2 days')")->fetchAll() as $o) {
+        order_check_stripe($o);
+    }
     $rows = db()->query("SELECT * FROM orders WHERE status IN ('paid','ordering') AND created_at > datetime('now','-2 days')")->fetchAll();
     foreach ($rows as $o) {
         $o['status'] === 'paid' ? order_fulfil($o) : order_poll($o);

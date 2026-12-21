@@ -134,7 +134,7 @@
     var tries = 0;
     var tick = function () {
       fetch(poll.dataset.poll, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
-        if (d.ready || d.status === 'failed') { location.reload(); return; }
+        if (d.ready || d.status === 'failed' || (poll.dataset.status === 'pending_payment' && d.status !== 'pending_payment')) { location.reload(); return; }
         if (++tries < 60) setTimeout(tick, 3000);
       }).catch(function () { if (++tries < 60) setTimeout(tick, 5000); });
     };

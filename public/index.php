@@ -175,6 +175,10 @@ switch (true) {
         if (!$order) {
             not_found();
         }
+        if ($order['status'] === 'pending_payment') {
+            ignore_user_abort(true);
+            $order = order_check_stripe($order);
+        }
         render('order', ['title' => 'Your eSIM – ' . $order['ref'], 'order' => $order, 'noindex' => true]);
         break;
 
@@ -182,6 +186,10 @@ switch (true) {
         $order = order_by('token', $m[1]);
         if (!$order) {
             json_out(['error' => 'not found'], 404);
+        }
+        if ($order['status'] === 'pending_payment') {
+            ignore_user_abort(true);
+            $order = order_check_stripe($order);
         }
         json_out(['status' => $order['status'], 'label' => order_status_label($order['status']), 'ready' => $order['status'] === 'ready']);
 
