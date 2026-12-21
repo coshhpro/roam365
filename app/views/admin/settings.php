@@ -23,3 +23,10 @@
 <p class="small muted">Background job last ran: <?= e(setting('last_cron', 'never')) ?> (cPanel cron every 5 minutes: <code>/opt/cpanel/ea-php83/root/usr/bin/php /home/roam365co/roam365_app/app/cron.php</code>)</p></div>
 <p><button class="btn" name="action" value="save">Save</button> <button class="btn btn-ghost" name="action" value="test">Save and test connections</button></p>
 </form>
+
+<div class="card" style="margin-top:1.5rem">
+  <h2 class="h3">Backups</h2>
+  <p class="small">The database (orders, affiliates, codes and settings) is backed up automatically every day and kept for 30 days on the server. Last backup: <strong><?= e(setting('last_backup', '') ?: 'not yet') ?></strong>.</p>
+  <p class="small muted">The file includes your API keys, so store downloads somewhere private.</p>
+  <a class="btn btn-sm btn-ghost" href="/admin/backup">Download latest backup</a>
+</div>

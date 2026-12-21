@@ -276,6 +276,19 @@ switch ($sub) {
         admin_render('settings', ['title' => 'Settings']);
         break;
 
+    case '/backup':
+        $files = glob(STORAGE_DIR . '/backups/roam365-*.sqlite') ?: [];
+        rsort($files);
+        if (!$files) {
+            admin_flash('No backup yet. The first one is made by the next background run (within 5 minutes).', 'err');
+            redirect('/admin/settings');
+        }
+        header('Content-Type: application/octet-stream');
+        header('Content-Disposition: attachment; filename="' . basename($files[0]) . '"');
+        header('Content-Length: ' . filesize($files[0]));
+        readfile($files[0]);
+        exit;
+
     case '/codes':
         if ($method === 'POST') {
             $act = (string) ($_POST['act'] ?? '');
