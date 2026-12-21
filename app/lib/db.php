@@ -149,6 +149,11 @@ SQL2);
     // Friends & family: about break-even plus 15% (created once; manage in Admin › Codes).
     $pdo->exec("INSERT OR IGNORE INTO promo_codes(code, kind, value, active, note, created_at)
         VALUES('FAMILY-7Z2S', 'costplus', 15, 1, 'Friends & family: cost + 15%', datetime('now'))");
+    // Facebook group partner codes: 10% off, one per group so sales can be tracked.
+    $pdo->exec("INSERT OR IGNORE INTO promo_codes(code, kind, value, active, note, created_at)
+        VALUES('ADEJE10', 'percent', 10, 1, 'FB group: Costa Adeje Tenerife members', datetime('now'))");
+    $pdo->exec("INSERT OR IGNORE INTO promo_codes(code, kind, value, active, note, created_at)
+        VALUES('TURKEY10', 'percent', 10, 1, 'FB group: Turkey Tips and Advice members', datetime('now'))");
 }
 
 function now(): string
