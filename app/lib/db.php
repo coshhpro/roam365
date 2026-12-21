@@ -146,6 +146,9 @@ SQL2);
     // Launch offer: 10% off until 10 January 2027 (created once; manage in Admin › Codes).
     $pdo->exec("INSERT OR IGNORE INTO promo_codes(code, kind, value, active, note, created_at, expires_at)
         VALUES('LAUNCH10', 'percent', 10, 1, 'Launch offer', datetime('now'), '2027-01-10 23:59:59')");
+    // Friends & family: about break-even plus 15% (created once; manage in Admin › Codes).
+    $pdo->exec("INSERT OR IGNORE INTO promo_codes(code, kind, value, active, note, created_at)
+        VALUES('FAMILY', 'costplus', 15, 1, 'Friends & family: cost + 15%', datetime('now'))");
 }
 
 function now(): string
