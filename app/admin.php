@@ -238,7 +238,7 @@ switch ($sub) {
                 $s = stripe_call('GET', '/balance');
                 $msg .= isset($s['object']) ? ' Stripe connected (' . (str_starts_with((string) setting('stripe_secret_key'), 'sk_live') ? 'live' : 'test') . ' mode).' : ' Stripe test failed: ' . ($s['error']['message'] ?? 'unknown');
                 $w = esim_set_webhook(base_url('webhook/esim'));
-                $msg .= esim_ok($w) ? ' eSIM webhook set.' : '';
+                $msg .= esim_ok($w) ? ' eSIM webhook set.' : ' eSIM webhook not set: ' . esim_err($w) . '.';
                 // Create the Stripe webhook automatically (once per Stripe mode).
                 $mode = str_starts_with((string) setting('stripe_secret_key'), 'sk_live') ? 'live' : 'test';
                 if (isset($s['object']) && setting('stripe_webhook_mode', '') !== $mode) {

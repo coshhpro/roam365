@@ -125,7 +125,7 @@ function package_location_name(string $name): string
  */
 function catalog_sync(): string
 {
-    if (demo_mode()) {
+    if (setting('esim_access_code', '') === '') {
         $packages = json_decode((string) file_get_contents(APP_DIR . '/demo-packages.json'), true) ?: [];
     } else {
         $packages = esim_packages();
