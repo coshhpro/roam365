@@ -148,7 +148,7 @@ SQL2);
         VALUES('LAUNCH10', 'percent', 10, 1, 'Launch offer', datetime('now'), '2027-01-10 23:59:59')");
     // Friends & family: about break-even plus 15% (created once; manage in Admin › Codes).
     $pdo->exec("INSERT OR IGNORE INTO promo_codes(code, kind, value, active, note, created_at)
-        VALUES('FAMILY', 'costplus', 15, 1, 'Friends & family: cost + 15%', datetime('now'))");
+        VALUES('FAMILY-7Z2S', 'costplus', 15, 1, 'Friends & family: cost + 15%', datetime('now'))");
 }
 
 function now(): string
