@@ -76,6 +76,8 @@ function locations_popular(): array
         $l = location_get($slug);
         if ($l && !$l['hidden']) {
             $l['from'] = location_from_price($l);
+            $u = location_unlimited($l);
+            $l['unl_from'] = $u ? min($u['options']) : null;
             if ($l['from'] !== null) {
                 $out[] = $l;
             }

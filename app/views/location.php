@@ -9,7 +9,9 @@ $best = $best ?: ($plans[intdiv(count($plans), 2)]['package_code'] ?? null);
 $networks = array_unique(array_filter(array_map(fn ($p) => $p['networks'], $plans)));
 $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
 ?>
-<section class="page-hero">
+<?php $bg = is_file(PUBLIC_DIR . '/assets/img/dest/' . $loc['slug'] . '.webp') ? '/assets/img/dest/' . $loc['slug'] . '.webp' : null; ?>
+<section class="<?= $bg ? 'loc-hero' : 'page-hero' ?>">
+  <?php if ($bg): ?><img class="bg" src="<?= e($bg) ?>" alt="" fetchpriority="high"><?php endif; ?>
   <div class="wrap loc-head">
     <img class="flag flag-lg" src="<?= e($loc['is_region'] ? '/assets/img/globe.svg' : flag_url($loc['flag'])) ?>" alt="">
     <div>
