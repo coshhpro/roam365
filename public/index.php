@@ -187,9 +187,18 @@ switch (true) {
         if (!$order) {
             json_out(['error' => 'not found'], 404);
         }
+        ignore_user_abort(true);
         if ($order['status'] === 'pending_payment') {
-            ignore_user_abort(true);
             $order = order_check_stripe($order);
+        } elseif ($order['status'] === 'paid') {
+            order_fulfil($order, false);
+            $order = order_by('id', (string) $order['id']);
+        } elseif ($order['status'] === 'ordering' && strtotime((string) $order['updated_at']) < time() - 2) {
+            // Ask eSIM Access directly instead of waiting for their webhook or the cron job.
+            order_update((int) $order['id'], []);
+            if (order_poll($order)) {
+                $order = order_by('id', (string) $order['id']);
+            }
         }
         json_out(['status' => $order['status'], 'label' => order_status_label($order['status']), 'ready' => $order['status'] === 'ready']);
 

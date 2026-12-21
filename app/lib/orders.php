@@ -45,7 +45,7 @@ function order_update(int $id, array $fields): void
 }
 
 /** Called from the Stripe webhook when payment succeeds. Idempotent. */
-function order_mark_paid(array $order, array $session): void
+function order_mark_paid(array $order, array $session, bool $wait = true): void
 {
     // Atomic: only one request (webhook, page check or cron) may move an order to paid.
     $st = db()->prepare("UPDATE orders SET status = 'paid', updated_at = ? WHERE id = ? AND status = 'pending_payment'");
@@ -63,11 +63,11 @@ function order_mark_paid(array $order, array $session): void
         db()->prepare('UPDATE promo_codes SET uses = uses + 1 WHERE code = ?')->execute([$order['promo_code']]);
     }
     log_event((int) $order['id'], 'paid', 'Payment received ' . money($order['amount_pence'] / 100));
-    order_fulfil(order_by('id', (string) $order['id']));
+    order_fulfil(order_by('id', (string) $order['id']), $wait);
 }
 
 /** Place the eSIM order with the supplier (once). */
-function order_fulfil(array $order): void
+function order_fulfil(array $order, bool $wait = true): void
 {
     if (!in_array($order['status'], ['paid', 'failed'], true) || $order['esim_order_no']) {
         if ($order['status'] === 'ordering') {
@@ -102,6 +102,9 @@ function order_fulfil(array $order): void
     $orderNo = (string) ($res['obj']['orderNo'] ?? '');
     order_update($id, ['esim_order_no' => $orderNo, 'last_error' => null]);
     log_event($id, 'esim_order', "Supplier order $orderNo placed");
+    if (!$wait) {
+        return; // the customer's page keeps asking every couple of seconds
+    }
     // Profiles are usually ready within seconds; poll a few times, then cron/webhook finishes the job.
     for ($i = 0; $i < 4; $i++) {
         sleep($i === 0 ? 2 : 3);
@@ -172,7 +175,7 @@ function order_check_stripe(array $order): array
     $s = stripe_call('GET', '/checkout/sessions/' . rawurlencode((string) $order['stripe_session']));
     if (($s['payment_status'] ?? '') === 'paid' && ($s['metadata']['order_token'] ?? $s['client_reference_id'] ?? '') === $order['token']) {
         log_event((int) $order['id'], 'stripe_check', 'Payment confirmed directly with Stripe');
-        order_mark_paid($order, $s);
+        order_mark_paid($order, $s, false);
         return order_by('id', (string) $order['id']);
     }
     return $order;

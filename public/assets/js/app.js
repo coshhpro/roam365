@@ -135,10 +135,10 @@
     var tick = function () {
       fetch(poll.dataset.poll, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
         if (d.ready || d.status === 'failed' || (poll.dataset.status === 'pending_payment' && d.status !== 'pending_payment')) { location.reload(); return; }
-        if (++tries < 60) setTimeout(tick, 3000);
+        if (++tries < 90) setTimeout(tick, 2000);
       }).catch(function () { if (++tries < 60) setTimeout(tick, 5000); });
     };
-    setTimeout(tick, 2500);
+    setTimeout(tick, 1200);
   }
 
   // Install tabs
