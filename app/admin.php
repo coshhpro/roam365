@@ -239,6 +239,22 @@ switch ($sub) {
                 $msg .= isset($s['object']) ? ' Stripe connected (' . (str_starts_with((string) setting('stripe_secret_key'), 'sk_live') ? 'live' : 'test') . ' mode).' : ' Stripe test failed: ' . ($s['error']['message'] ?? 'unknown');
                 $w = esim_set_webhook(base_url('webhook/esim'));
                 $msg .= esim_ok($w) ? ' eSIM webhook set.' : '';
+                // Create the Stripe webhook automatically (once per Stripe mode).
+                $mode = str_starts_with((string) setting('stripe_secret_key'), 'sk_live') ? 'live' : 'test';
+                if (isset($s['object']) && setting('stripe_webhook_mode', '') !== $mode) {
+                    $wh = stripe_call('POST', '/webhook_endpoints', [
+                        'url' => base_url('webhook/stripe'),
+                        'enabled_events' => ['checkout.session.completed', 'checkout.session.async_payment_succeeded'],
+                        'description' => 'Roam365 orders',
+                    ]);
+                    if (!empty($wh['secret'])) {
+                        setting_set('stripe_webhook_secret', $wh['secret']);
+                        setting_set('stripe_webhook_mode', $mode);
+                        $msg .= ' Stripe webhook created.';
+                    } else {
+                        $msg .= ' Stripe webhook not created: ' . ($wh['error']['message'] ?? 'unknown');
+                    }
+                }
             }
             admin_flash($msg);
             redirect('/admin/settings');
