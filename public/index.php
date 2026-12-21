@@ -88,6 +88,11 @@ switch (true) {
         if ($price === null) {
             not_found();
         }
+        if (demo_mode() && preg_match('/^(sk|rk)_live_/', (string) setting('stripe_secret_key', ''))) {
+            // Safety: never take real money while real eSIMs are switched off.
+            render('message', ['title' => 'Opening soon', 'heading' => 'We\'re opening very soon', 'text' => 'Roam365 isn\'t taking orders just yet. Please check back shortly, or WhatsApp us and we\'ll let you know when we\'re live.']);
+            break;
+        }
         $order = order_create($plan, $price, $email);
         if (demo_mode() && setting('stripe_secret_key', '') === '') {
             // Demo: skip payment so the whole flow can be tried end to end.
