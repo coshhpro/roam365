@@ -1,0 +1,22 @@
+<?php $mask = fn ($k) => setting($k, '') !== '' ? 'Saved (…' . e(substr((string) setting($k), -4)) . '). Type to replace.' : 'Not set'; ?>
+<h1 class="h2">Settings</h1>
+<form method="post" class="settings"><?= csrf_field() ?>
+<div class="card"><h2 class="h3">eSIM Access</h2>
+<label>Access code<input name="esim_access_code" autocomplete="off" placeholder="<?= $mask('esim_access_code') ?>"></label>
+<label>Secret key<input name="esim_secret_key" type="password" autocomplete="off" placeholder="<?= $mask('esim_secret_key') ?>"></label>
+<p class="small muted">From your eSIM Access Console › Developer. eSIM webhook URL: <code><?= e(base_url('webhook/esim')) ?></code> (set automatically when you test the connection).</p></div>
+<div class="card"><h2 class="h3">Stripe</h2>
+<label>Publishable key<input name="stripe_publishable_key" value="<?= e(setting('stripe_publishable_key', '')) ?>"></label>
+<label>Secret key<input name="stripe_secret_key" type="password" autocomplete="off" placeholder="<?= $mask('stripe_secret_key') ?>"></label>
+<label>Webhook signing secret<input name="stripe_webhook_secret" type="password" autocomplete="off" placeholder="<?= $mask('stripe_webhook_secret') ?>"></label>
+<p class="small muted">In Stripe › Developers › Webhooks, add endpoint <code><?= e(base_url('webhook/stripe')) ?></code> with the events <code>checkout.session.completed</code> and <code>checkout.session.async_payment_succeeded</code>, then paste its signing secret here.</p></div>
+<div class="card"><h2 class="h3">Site</h2>
+<label>Site address<input name="site_url" value="<?= e(setting('site_url', '')) ?>" placeholder="https://roam365.co.uk"></label>
+<label>Support email<input name="support_email" value="<?= e(setting('support_email')) ?>"></label>
+<label>Emails come from<input name="mail_from" value="<?= e(setting('mail_from')) ?>"></label>
+<label>WhatsApp number (international, no +)<input name="whatsapp" value="<?= e(setting('whatsapp')) ?>"></label>
+<label class="check"><input type="checkbox" name="demo_mode" value="1" <?= setting('demo_mode', '1') === '1' ? 'checked' : '' ?>> Preview mode (no real eSIMs ordered)</label>
+<label>New admin password (optional)<input name="new_password" type="password" autocomplete="new-password" minlength="12"></label>
+<p class="small muted">Cron job (every 5 minutes in cPanel): <code>curl -s "<?= e(base_url('cron?key=' . setting('cron_key', ''))) ?>" &gt;/dev/null</code></p></div>
+<p><button class="btn" name="action" value="save">Save</button> <button class="btn btn-ghost" name="action" value="test">Save and test connections</button></p>
+</form>

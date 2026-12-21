@@ -1,0 +1,15 @@
+Options -Indexes
+RewriteEngine On
+# Force HTTPS and the bare domain
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://roam365.co.uk%{REQUEST_URI} [L,R=301]
+# Everything that isn't a real file goes to index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|svg|png|woff2)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>

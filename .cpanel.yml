@@ -1,0 +1,10 @@
+---
+deployment:
+  tasks:
+    # App code and data live outside the public web folder
+    - /bin/mkdir -p /home/roam365co/roam365_app/storage
+    - /bin/chmod 750 /home/roam365co/roam365_app/storage
+    - /bin/rm -rf /home/roam365co/roam365_app/app
+    - /bin/cp -R app /home/roam365co/roam365_app/
+    # Public files
+    - /bin/cp -R public/. /home/roam365co/public_html/

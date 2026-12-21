@@ -1,0 +1,1 @@
+<section class="page-hero"><div class="wrap"><h1>We can't find that page</h1><p class="lead">It may have moved. Try choosing your destination instead.</p><p><a class="btn" href="/destinations">See all destinations</a></p></div></section>

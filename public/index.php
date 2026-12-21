@@ -1,0 +1,201 @@
+<?php
+declare(strict_types=1);
+
+// Local development server: serve real files directly.
+if (PHP_SAPI === 'cli-server' && is_file(__DIR__ . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH))) {
+    return false;
+}
+
+// On the server the app lives outside the web folder (../roam365_app); locally it's ../app.
+$candidates = [dirname(__DIR__) . '/roam365_app/app/bootstrap.php', dirname(__DIR__) . '/app/bootstrap.php'];
+foreach ($candidates as $c) {
+    if (is_file($c)) {
+        putenv('ROAM_PUBLIC=' . __DIR__);
+        require $c;
+        break;
+    }
+}
+if (!defined('APP_DIR')) {
+    http_response_code(500);
+    exit('Application files not found.');
+}
+
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
+session_name('r365');
+
+$path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('X-Frame-Options: SAMEORIGIN');
+
+if (str_starts_with($path, '/admin')) {
+    session_start();
+    require APP_DIR . '/admin.php';
+    exit;
+}
+
+switch (true) {
+    case $path === '/':
+        render('home', [
+            'title' => 'Travel eSIMs for 150+ countries, from £2.99',
+            'description' => 'Affordable travel eSIM data for Spain, Turkey, Greece, the USA and 150+ destinations. Instant QR code by email, no roaming charges. UK-run by Hosts365.',
+            'popular' => locations_popular(),
+            'all' => locations_all(),
+        ]);
+        break;
+
+    case $path === '/destinations':
+        render('destinations', [
+            'title' => 'All eSIM destinations',
+            'description' => 'Choose from travel eSIMs for over 150 countries and regions. Instant delivery, no roaming charges.',
+            'all' => locations_all(),
+        ]);
+        break;
+
+    case (bool) preg_match('#^/esim/([a-z0-9-]+)$#', $path, $m):
+        $loc = location_get($m[1]);
+        if (!$loc || $loc['hidden']) {
+            not_found();
+        }
+        $plans = location_plans($loc);
+        if (!$plans) {
+            not_found();
+        }
+        $name = $loc['name'];
+        render('location', [
+            'title' => "$name eSIM – travel data from " . money(min(array_column($plans, 'price'))),
+            'description' => "Buy a $name eSIM for your trip: data plans from " . money(min(array_column($plans, 'price'))) . ', delivered instantly by email. No roaming charges, keep your UK number for calls and texts.',
+            'loc' => $loc,
+            'plans' => $plans,
+        ]);
+        break;
+
+    case $path === '/checkout' && $method === 'POST':
+        session_start();
+        csrf_check();
+        $plan = plan_get((string) ($_POST['plan'] ?? ''));
+        $email = trim((string) ($_POST['email'] ?? ''));
+        if (!$plan || $plan['hidden'] || !filter_var($email, FILTER_VALIDATE_EMAIL) || empty($_POST['compatible'])) {
+            redirect('/esim/' . ($plan['location_slug'] ?? '') . '?error=1');
+        }
+        $price = plan_price($plan);
+        if ($price === null) {
+            not_found();
+        }
+        $order = order_create($plan, $price, $email);
+        if (demo_mode() && setting('stripe_secret_key', '') === '') {
+            // Demo: skip payment so the whole flow can be tried end to end.
+            order_mark_paid($order, ['id' => 'demo', 'customer_details' => ['email' => $email]]);
+            redirect('/order/' . $order['token'] . '?paid=1');
+        }
+        $s = stripe_checkout($order, $email);
+        if (empty($s['url'])) {
+            log_event((int) $order['id'], 'stripe_error', $s['error']['message'] ?? 'Checkout failed');
+            render('message', ['title' => 'Payment unavailable', 'heading' => 'Sorry, payment isn\'t available right now', 'text' => 'Please try again in a few minutes, or contact us and we\'ll sort it out.']);
+            break;
+        }
+        order_update((int) $order['id'], ['stripe_session' => $s['id']]);
+        redirect($s['url'], 303);
+
+    case (bool) preg_match('#^/order/([a-f0-9]{32})$#', $path, $m):
+        $order = order_by('token', $m[1]);
+        if (!$order) {
+            not_found();
+        }
+        render('order', ['title' => 'Your eSIM – ' . $order['ref'], 'order' => $order, 'noindex' => true]);
+        break;
+
+    case (bool) preg_match('#^/order/([a-f0-9]{32})/status$#', $path, $m):
+        $order = order_by('token', $m[1]);
+        if (!$order) {
+            json_out(['error' => 'not found'], 404);
+        }
+        json_out(['status' => $order['status'], 'label' => order_status_label($order['status']), 'ready' => $order['status'] === 'ready']);
+
+    case $path === '/webhook/stripe' && $method === 'POST':
+        $payload = (string) file_get_contents('php://input');
+        $event = stripe_verify($payload, (string) ($_SERVER['HTTP_STRIPE_SIGNATURE'] ?? ''));
+        if (!$event) {
+            json_out(['error' => 'bad signature'], 400);
+        }
+        $obj = $event['data']['object'] ?? [];
+        if (in_array($event['type'] ?? '', ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)
+            && ($obj['payment_status'] ?? '') === 'paid') {
+            $order = order_by('token', (string) ($obj['metadata']['order_token'] ?? $obj['client_reference_id'] ?? ''));
+            if ($order) {
+                // Reply to Stripe first, then do the slower supplier work.
+                ignore_user_abort(true);
+                header('Content-Type: application/json');
+                echo '{"received":true}';
+                if (function_exists('fastcgi_finish_request')) {
+                    fastcgi_finish_request();
+                }
+                order_mark_paid($order, $obj);
+                exit;
+            }
+        }
+        json_out(['received' => true]);
+
+    case $path === '/webhook/esim' && $method === 'POST':
+        $payload = json_decode((string) file_get_contents('php://input'), true) ?: [];
+        $type = (string) ($payload['notifyType'] ?? '');
+        $content = $payload['content'] ?? [];
+        if ($type === 'ORDER_STATUS' && !empty($content['orderNo'])) {
+            $order = order_by('esim_order_no', (string) $content['orderNo']);
+            if ($order) {
+                order_poll($order);
+            }
+        } elseif ($type === 'ESIM_STATUS' && !empty($content['orderNo'])) {
+            $order = order_by('esim_order_no', (string) $content['orderNo']);
+            if ($order) {
+                order_update((int) $order['id'], ['esim_status' => (string) ($content['esimStatus'] ?? '')]);
+            }
+        }
+        json_out(['success' => true]);
+
+    case $path === '/cron' :
+        // Called every 5 minutes by cPanel cron (with ?key=...).
+        if (!hash_equals((string) setting('cron_key', ''), (string) ($_GET['key'] ?? '')) || setting('cron_key', '') === '') {
+            json_out(['error' => 'forbidden'], 403);
+        }
+        $n = orders_retry_pending();
+        if (setting('last_sync', '') < date('Y-m-d H:i:s', time() - 86400)) {
+            catalog_sync();
+        }
+        json_out(['ok' => true, 'checked' => $n]);
+
+    case in_array($path, ['/how-it-works', '/compatible-phones', '/help', '/terms', '/privacy', '/refunds'], true):
+        $page = ltrim($path, '/');
+        $titles = [
+            'how-it-works' => 'How travel eSIMs work',
+            'compatible-phones' => 'Does my phone support eSIM?',
+            'help' => 'Help and installation guide',
+            'terms' => 'Terms of sale',
+            'privacy' => 'Privacy policy',
+            'refunds' => 'Refund policy',
+        ];
+        render('page-' . $page, ['title' => $titles[$page]]);
+        break;
+
+    case $path === '/sitemap.xml':
+        header('Content-Type: application/xml');
+        echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        foreach (['', 'destinations', 'how-it-works', 'compatible-phones', 'help'] as $u) {
+            echo '<url><loc>' . e(base_url($u)) . '</loc></url>';
+        }
+        foreach (locations_all() as $l) {
+            echo '<url><loc>' . e(base_url('esim/' . $l['slug'])) . '</loc></url>';
+        }
+        echo '</urlset>';
+        break;
+
+    case $path === '/robots.txt':
+        header('Content-Type: text/plain');
+        echo "User-agent: *\nDisallow: /admin\nDisallow: /order/\nSitemap: " . base_url('sitemap.xml') . "\n";
+        break;
+
+    default:
+        not_found();
+}

@@ -1,0 +1,175 @@
+<?php
+declare(strict_types=1);
+
+function order_create(array $plan, float $price, string $email): array
+{
+    $pdo = db();
+    $token = random_token(16);
+    $st = $pdo->prepare('INSERT INTO orders(token, ref, status, email, package_code, plan_name, location_slug, amount_pence, cost_usd, created_at, updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+    $tmpRef = 'TMP-' . $token;
+    $loc = location_get($plan['location_slug']);
+    $planName = ($loc['name'] ?? '') . ' ' . gb_label((float) $plan['gb']) . ' · ' . (int) $plan['days'] . ' days';
+    $st->execute([$token, $tmpRef, 'pending_payment', $email, $plan['package_code'], trim($planName), $plan['location_slug'],
+        (int) round($price * 100), (float) $plan['cost_usd'], now(), now()]);
+    $id = (int) $pdo->lastInsertId();
+    $ref = 'R365-' . str_pad((string) (1000 + $id), 6, '0', STR_PAD_LEFT);
+    $pdo->prepare('UPDATE orders SET ref = ? WHERE id = ?')->execute([$ref, $id]);
+    log_event($id, 'created', "Checkout started for $planName at " . money($price));
+    return order_by('id', (string) $id);
+}
+
+function order_by(string $field, string $value): ?array
+{
+    if (!in_array($field, ['id', 'token', 'ref', 'stripe_session', 'esim_order_no'], true)) {
+        return null;
+    }
+    $st = db()->prepare("SELECT * FROM orders WHERE $field = ?");
+    $st->execute([$value]);
+    return $st->fetch() ?: null;
+}
+
+function order_update(int $id, array $fields): void
+{
+    $fields['updated_at'] = now();
+    $set = implode(', ', array_map(fn ($k) => "$k = ?", array_keys($fields)));
+    $st = db()->prepare("UPDATE orders SET $set WHERE id = ?");
+    $st->execute([...array_values($fields), $id]);
+}
+
+/** Called from the Stripe webhook when payment succeeds. Idempotent. */
+function order_mark_paid(array $order, array $session): void
+{
+    if (!in_array($order['status'], ['pending_payment'], true)) {
+        return;
+    }
+    order_update((int) $order['id'], [
+        'status' => 'paid',
+        'email' => $session['customer_details']['email'] ?? $order['email'],
+        'name' => $session['customer_details']['name'] ?? null,
+        'stripe_session' => $session['id'] ?? null,
+        'stripe_payment_intent' => $session['payment_intent'] ?? null,
+    ]);
+    log_event((int) $order['id'], 'paid', 'Payment received ' . money($order['amount_pence'] / 100));
+    order_fulfil(order_by('id', (string) $order['id']));
+}
+
+/** Place the eSIM order with the supplier (once). */
+function order_fulfil(array $order): void
+{
+    if (!in_array($order['status'], ['paid', 'failed'], true) || $order['esim_order_no']) {
+        if ($order['status'] === 'ordering') {
+            order_poll($order);
+        }
+        return;
+    }
+    $id = (int) $order['id'];
+    order_update($id, ['status' => 'ordering', 'attempts' => (int) $order['attempts'] + 1]);
+
+    if (demo_mode()) {
+        order_update($id, ['esim_order_no' => 'DEMO' . $id]);
+        log_event($id, 'esim_order', 'Demo mode: no real eSIM ordered.');
+        order_poll(order_by('id', (string) $id));
+        return;
+    }
+    $plan = plan_get($order['package_code']);
+    $units = (int) round(((float) ($plan['cost_usd'] ?? $order['cost_usd'])) * 10000);
+    $res = esim_order($order['ref'], $order['package_code'], $units);
+    if (!esim_ok($res)) {
+        order_update($id, ['status' => 'failed', 'last_error' => esim_err($res)]);
+        log_event($id, 'esim_error', esim_err($res));
+        mail_admin_alert($order, 'eSIM order failed: ' . esim_err($res));
+        return;
+    }
+    $orderNo = (string) ($res['obj']['orderNo'] ?? '');
+    order_update($id, ['esim_order_no' => $orderNo, 'last_error' => null]);
+    log_event($id, 'esim_order', "Supplier order $orderNo placed");
+    // Profiles are usually ready within seconds; poll a few times, then cron/webhook finishes the job.
+    for ($i = 0; $i < 4; $i++) {
+        sleep($i === 0 ? 2 : 3);
+        $o = order_by('id', (string) $id);
+        if (order_poll($o)) {
+            return;
+        }
+    }
+}
+
+/** Ask the supplier for the eSIM details. Returns true when the order is ready. */
+function order_poll(array $order): bool
+{
+    if ($order['status'] === 'ready') {
+        return true;
+    }
+    if (!$order['esim_order_no']) {
+        return false;
+    }
+    $id = (int) $order['id'];
+    if (demo_mode()) {
+        order_update($id, [
+            'status' => 'ready',
+            'iccid' => '8944' . str_pad((string) $id, 15, '0', STR_PAD_LEFT),
+            'activation_code' => 'LPA:1$demo.roam365.co.uk$DEMO-' . strtoupper(substr($order['token'], 0, 12)),
+            'qr_url' => '',
+            'short_url' => '',
+            'esim_status' => 'GOT_RESOURCE',
+        ]);
+    } else {
+        $res = esim_query_order($order['esim_order_no']);
+        if (!esim_ok($res)) {
+            order_update($id, ['last_error' => esim_err($res)]);
+            return false;
+        }
+        $e = $res['obj']['esimList'][0] ?? null;
+        if (!$e || empty($e['ac'])) {
+            return false;
+        }
+        order_update($id, [
+            'status' => 'ready',
+            'iccid' => $e['iccid'] ?? null,
+            'esim_tran_no' => $e['esimTranNo'] ?? null,
+            'activation_code' => $e['ac'] ?? null,
+            'qr_url' => $e['qrCodeUrl'] ?? null,
+            'short_url' => $e['shortUrl'] ?? null,
+            'esim_status' => $e['esimStatus'] ?? null,
+            'last_error' => null,
+        ]);
+    }
+    log_event($id, 'ready', 'eSIM ready');
+    $o = order_by('id', (string) $id);
+    if (!$o['emailed_at']) {
+        if (mail_esim_ready($o)) {
+            order_update($id, ['emailed_at' => now()]);
+        }
+    }
+    return true;
+}
+
+/** Cron: finish orders that are paid but not yet ready. */
+function orders_retry_pending(): int
+{
+    $n = 0;
+    $rows = db()->query("SELECT * FROM orders WHERE status IN ('paid','ordering') AND created_at > datetime('now','-2 days')")->fetchAll();
+    foreach ($rows as $o) {
+        $o['status'] === 'paid' ? order_fulfil($o) : order_poll($o);
+        $n++;
+    }
+    // Alert once about orders stuck for more than 15 minutes.
+    $stuck = db()->query("SELECT * FROM orders WHERE status IN ('paid','ordering','failed') AND updated_at < datetime('now','localtime','-15 minutes') AND alerted_at IS NULL")->fetchAll();
+    foreach ($stuck as $o) {
+        mail_admin_alert($o, 'Order has not completed after 15 minutes. Last error: ' . ($o['last_error'] ?: 'none'));
+    }
+    return $n;
+}
+
+function order_status_label(string $s): string
+{
+    return [
+        'pending_payment' => 'Awaiting payment',
+        'paid' => 'Paid – preparing your eSIM',
+        'ordering' => 'Preparing your eSIM',
+        'ready' => 'Ready to install',
+        'failed' => 'Needs attention',
+        'refunded' => 'Refunded',
+        'cancelled' => 'Cancelled',
+    ][$s] ?? $s;
+}

@@ -1,0 +1,2 @@
+<div class="card narrow"><h1 class="h2">Welcome to Roam365</h1><p>Create your admin password (at least 12 characters). You'll use it to sign in at <code>/admin</code>.</p>
+<form method="post"><?= csrf_field() ?><label>Password<input type="password" name="password" required minlength="12" autocomplete="new-password"></label><label>Type it again<input type="password" name="password2" required minlength="12" autocomplete="new-password"></label><button class="btn">Create password</button></form></div>

@@ -1,0 +1,1 @@
+<div class="card narrow"><h1 class="h2">Sign in</h1><form method="post" action="/admin/login"><?= csrf_field() ?><label>Password<input type="password" name="password" required autocomplete="current-password" autofocus></label><button class="btn">Sign in</button></form></div>
