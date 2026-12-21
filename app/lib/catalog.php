@@ -11,7 +11,7 @@ const STANDARD_SIZES = ['1/7', '3/30', '5/30', '10/30', '20/30'];
 const POPULAR = ['spain', 'europe', 'turkey', 'greece', 'portugal', 'italy', 'france', 'united-states', 'egypt', 'united-arab-emirates', 'thailand', 'japan'];
 
 // Default band by ISO code (admin can override per destination).
-const STANDARD_CODES = ['AD','AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','MC','NL','NO','PL','PT','RO','SM','SK','SI','ES','SE','CH','TR','GB','AL','BA','ME','MK','RS','XK','GI','IM','JE','GG','FO','UA','MD'];
+const STANDARD_CODES = ['AD','AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','MC','NL','NO','PL','PT','RO','SM','SK','SI','ES','SE','CH','TR','GB','AL','BA','ME','MK','RS','XK','GI','IM','JE','GG','FO','UA','MD','VA','AX','GL'];
 const PREMIUM_COST_10GB = 8.0; // USD wholesale for 10GB/30d above which a destination is "premium"
 
 function location_band(array $loc): string
