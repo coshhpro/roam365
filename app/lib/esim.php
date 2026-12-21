@@ -91,5 +91,5 @@ function esim_usage(string $esimTranNo): array
 
 function esim_set_webhook(string $url): array
 {
-    return esim_call('/webhook/save', ['webhookUrl' => $url]);
+    return esim_call('/webhook/save', ['webhook' => $url]);
 }
