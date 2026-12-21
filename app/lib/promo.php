@@ -14,7 +14,8 @@ function promo_get(string $code): ?array
     $st = db()->prepare('SELECT * FROM promo_codes WHERE code = ? AND active = 1');
     $st->execute([$code]);
     $p = $st->fetch();
-    if (!$p || ($p['max_uses'] !== null && (int) $p['uses'] >= (int) $p['max_uses'])) {
+    if (!$p || ($p['max_uses'] !== null && (int) $p['uses'] >= (int) $p['max_uses'])
+        || (!empty($p['expires_at']) && $p['expires_at'] < date('Y-m-d H:i:s'))) {
         return null;
     }
     return $p;
@@ -58,4 +59,10 @@ function promo_price(float $price, float $costGbp, ?array $promo): float
     }
     $p = ceil($p * 100) / 100;
     return min($price, max(0.50, $p));
+}
+
+/** The site-wide launch banner code, if it's still running. */
+function promo_banner(): ?array
+{
+    return promo_get((string) setting('banner_code', 'LAUNCH10'));
 }

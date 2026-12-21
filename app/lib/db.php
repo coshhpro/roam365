@@ -129,10 +129,11 @@ CREATE TABLE IF NOT EXISTS aff_payouts (
   paid_at TEXT NOT NULL
 );
 SQL2);
-    // Columns added after launch.
+    // Columns added after launch (promo table must exist before its column check).
     $add = [
         'plans' => ['daily' => 'INTEGER NOT NULL DEFAULT 0', 'fup' => 'TEXT'],
         'orders' => ['period_days' => 'INTEGER', 'affiliate_id' => 'INTEGER', 'promo_code' => 'TEXT'],
+        'promo_codes' => ['expires_at' => 'TEXT'],
     ];
     foreach ($add as $table => $cols) {
         $have = array_column($pdo->query("PRAGMA table_info($table)")->fetchAll(PDO::FETCH_ASSOC), 'name');
@@ -142,6 +143,9 @@ SQL2);
             }
         }
     }
+    // Launch offer: 10% off until 10 January 2027 (created once; manage in Admin › Codes).
+    $pdo->exec("INSERT OR IGNORE INTO promo_codes(code, kind, value, active, note, created_at, expires_at)
+        VALUES('LAUNCH10', 'percent', 10, 1, 'Launch offer', datetime('now'), '2027-01-10 23:59:59')");
 }
 
 function now(): string

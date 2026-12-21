@@ -24,6 +24,9 @@ $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
 </head>
 <body>
 <?php if (demo_mode()): ?><div class="demo-bar">Preview mode: prices and eSIMs are for testing only. No real eSIMs are issued.</div><?php endif; ?>
+<?php if (!str_starts_with($path, '/partner') && ($bn = promo_banner())): $applied = (promo_current()['code'] ?? '') === $bn['code']; ?>
+<div class="launch-bar">🎉 <strong>Launch offer:</strong> <?= (int) $bn['value'] ?>% off every eSIM<?= !empty($bn['expires_at']) ? ' until ' . e(date('j F', strtotime($bn['expires_at']))) : '' ?> with code <strong><?= e($bn['code']) ?></strong><?= $applied ? ' <span class="lb-ok">✓ applied</span>' : ' · <a href="?code=' . e($bn['code']) . '">Apply now</a>' ?></div>
+<?php endif; ?>
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="logo" href="/" aria-label="Roam365 home">roam<span>365</span></a>

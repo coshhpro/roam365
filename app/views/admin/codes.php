@@ -29,7 +29,7 @@ foreach ([['Spain 1GB · 7 days', 2.99, 0.60], ['Spain 10GB · 30 days', 13.99, 
   <td><?= $c['kind'] === 'costplus' ? 'Cost + ' . (float) $c['value'] . '%' : (float) $c['value'] . '% off' ?></td>
   <td><?= (int) $c['uses'] ?><?= $c['max_uses'] ? ' / ' . (int) $c['max_uses'] : '' ?></td>
   <td><?= (int) $c['sold'] ?> · <?= money($c['revenue'] / 100) ?></td>
-  <td class="small"><?= e((string) $c['note']) ?></td>
+  <td class="small"><?= e((string) $c['note']) ?><?= !empty($c['expires_at']) ? '<br>Ends ' . e(date('j M Y', strtotime($c['expires_at']))) : '' ?></td>
   <td class="small"><code><?= e(base_url('?code=' . $c['code'])) ?></code></td>
   <td><form method="post"><?= csrf_field() ?><input type="hidden" name="code" value="<?= e($c['code']) ?>"><button class="btn btn-sm btn-ghost" name="act" value="<?= $c['active'] ? 'off' : 'on' ?>"><?= $c['active'] ? 'Switch off' : 'Switch on' ?></button></form></td>
 </tr>

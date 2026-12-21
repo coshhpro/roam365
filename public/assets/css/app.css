@@ -348,3 +348,6 @@ code{background:#EEF2F6;border-radius:6px;padding:.1rem .35rem;font-size:.85em;w
 .steps-plain{padding-left:1.2rem;display:grid;gap:.5rem}
 .guide-side{display:grid;gap:1rem}.sticky-card{position:sticky;top:90px}
 .loc-hero .btn{margin-top:.6rem}
+.launch-bar{background:linear-gradient(90deg,#0E7C7B,#0284C7);color:#fff;text-align:center;font-size:.9rem;padding:.55rem 1rem;line-height:1.4}
+.launch-bar a{color:#fff;font-weight:700;text-decoration:underline}
+.launch-bar .lb-ok{background:rgba(255,255,255,.2);border-radius:99px;padding:.05rem .5rem;font-weight:700;margin-left:.3rem}
