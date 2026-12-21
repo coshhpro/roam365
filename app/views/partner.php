@@ -50,6 +50,26 @@ $link = base_url('?ref=' . $a['code']);
       </div>
     </div>
 
+
+    <div class="card" style="margin:1.5rem 0">
+      <h2 class="h3">Your starter pack</h2>
+      <p class="small">Ready-made banners and posts. Right-click (or long-press) a banner to save it, then use your link with it.</p>
+      <div class="pack-grid">
+        <?php foreach ([['roam365-1080x1080.jpg', 'Square post (Instagram, Facebook)'], ['roam365-story-1080x1920.jpg', 'Story / Reel cover'], ['roam365-1200x628.jpg', 'Blog / link preview'], ['roam365-300x250.jpg', 'Website sidebar (300×250)'], ['roam365-728x90.jpg', 'Website banner (728×90)']] as [$f, $label]): ?>
+          <a class="pack-item" href="/assets/affiliates/<?= e($f) ?>" download><img src="/assets/affiliates/<?= e($f) ?>" alt="<?= e($label) ?>" loading="lazy"><span class="small"><?= e($label) ?> · Download</span></a>
+        <?php endforeach; ?>
+      </div>
+      <?php $posts = [
+          "Never paying roaming charges again ✈️ I use Roam365 travel eSIMs: buy before you go, get a QR code by email, and you're online the moment you land. Data from £2.99 in 217 destinations. #ad\n$link",
+          "Going away this year? Swap your UK roaming bill for one fixed price. Roam365 has data and Unlimited eSIMs for Spain, Turkey, Greece, the USA and 200+ more. You keep your UK number for calls and texts. #ad\n$link",
+          "Quick holiday tip: install a travel eSIM at home on Wi-Fi before you fly. It won't start until you arrive. I use Roam365 (from £2.99). #ad\n$link",
+      ]; foreach ($posts as $i => $txt): ?>
+        <label class="small" for="post<?= $i ?>">Ready-to-post caption <?= $i + 1 ?></label>
+        <div class="copy-row"><textarea id="post<?= $i ?>" rows="4" readonly><?= e(str_replace('\\n', "\n", $txt)) ?></textarea><button class="btn btn-sm" type="button" data-copy="#post<?= $i ?>">Copy</button></div>
+      <?php endforeach; ?>
+      <p class="small muted">Tips: destination pages convert best (e.g. a Spain post linking to your Spain link). Mention that it works on most phones from 2019 onwards, and always label posts as #ad.</p>
+    </div>
+
     <h2 class="h3">Sales</h2>
     <?php if (!$stmt['months']): ?>
       <p class="muted">No sales yet. Share your link and they'll appear here straight away.</p>
