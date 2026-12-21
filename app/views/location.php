@@ -51,7 +51,7 @@ $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
       <?php if (!empty($unlimited)): ?>
       <fieldset data-plan-pane="unl" hidden>
         <legend class="h3">Unlimited data, by trip length</legend>
-        <p class="unl-note"><strong><?= e(gb_label((float) $u['gb'])) ?> a day at full speed</strong>, then unlimited at up to <?= e($u['fup'] ?: '512 Kbps') ?> until midnight. Fine for maps, WhatsApp and email; resets every day.</p>
+        <p class="unl-note"><strong><?= e(gb_label((float) $u['gb'])) ?> a day at full speed</strong>, then unlimited at up to <?= e($u['fup'] ?: '512 Kbps') ?>. Full speed comes back every 24 hours. Fine for maps, WhatsApp and email.</p>
         <div class="plan-list">
           <?php foreach ($unlimited['options'] as $d => $price): ?>
           <label class="plan">
@@ -120,7 +120,7 @@ $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
   <div class="wrap faq-wrap">
     <h2><?= e($short) ?> eSIM questions</h2>
     <details><summary>How much data do I need for a week in <?= e($short) ?>?</summary><p>For maps, messaging and social media, 3–5GB is plenty for a week. If you'll stream video or use your phone as a hotspot, go for 10GB or more.</p></details>
-    <?php if (!empty($unlimited)): ?><details><summary>Is Unlimited really unlimited?</summary><p>You get <?= e(gb_label((float) $unlimited['plan']['gb'])) ?> a day at full 4G/5G speed. If you use that up, you stay connected at up to <?= e($unlimited['plan']['fup'] ?: '512 Kbps') ?> until the allowance resets the next day. That's fine for maps, messaging and email, but slower for video. Need lots of fast data in one day? Choose a data plan instead.</p></details><?php endif; ?>
+    <?php if (!empty($unlimited)): ?><details><summary>Is Unlimited really unlimited?</summary><p>You get <?= e(gb_label((float) $unlimited['plan']['gb'])) ?> a day at full 4G/5G speed. If you use that up, you stay connected at up to <?= e($unlimited['plan']['fup'] ?: '512 Kbps') ?> until your full-speed allowance resets 24 hours later. That's fine for maps, messaging and email, but slower for video. Need lots of fast data in one day? Choose a data plan instead.</p></details><?php endif; ?>
     <details><summary>When should I install it?</summary><p>Install it at home on Wi-Fi a few days before you fly. The 30 days don't start until your phone connects to a network in <?= e($short) ?>.</p></details>
     <details><summary>Will I still get calls and texts on my UK number?</summary><p>Yes. Your UK SIM stays active for calls and texts (your network's roaming charges may apply to those). Set the eSIM as your mobile data line.</p></details>
     <details><summary>Can I get a refund?</summary><p>If you haven't installed the eSIM, yes. See our <a href="/refunds">refund policy</a>.</p></details>
