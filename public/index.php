@@ -36,7 +36,54 @@ if (str_starts_with($path, '/admin')) {
     exit;
 }
 
+if ($method === 'GET' && isset($_GET['ref'])) {
+    aff_track();
+}
+
 switch (true) {
+    case $path === '/affiliates':
+        session_start();
+        $sent = false;
+        $err = null;
+        if ($method === 'POST') {
+            csrf_check();
+            $f = array_map(fn ($v) => trim((string) $v), $_POST);
+            if (($f['company_site'] ?? '') !== '') {
+                $sent = true; // honeypot
+            } elseif (($f['name'] ?? '') === '' || !filter_var($f['email'] ?? '', FILTER_VALIDATE_EMAIL) || mb_strlen($f['audience'] ?? '') < 20 || empty($f['agree'])) {
+                $err = 'Please fill in your name, email and a few words about how you\'ll promote Roam365, and accept the terms.';
+            } elseif ($ex = aff_get('email', $f['email'])) {
+                $err = $ex['status'] === 'active' ? 'You\'re already an affiliate. Check your welcome email for your dashboard link, or email us.' : 'We already have your application and will be in touch soon.';
+            } else {
+                db()->prepare('INSERT INTO affiliates(code, token, name, email, website, audience, created_at) VALUES(?,?,?,?,?,?,?)')
+                    ->execute([aff_unique_code($f['name']), random_token(16), mb_substr($f['name'], 0, 80), $f['email'], mb_substr($f['website'] ?? '', 0, 200), mb_substr($f['audience'], 0, 1500), now()]);
+                mail_send((string) setting('support_email'), 'New affiliate application: ' . $f['name'],
+                    mail_layout('New affiliate application', '<p>' . e($f['name']) . ' (' . e($f['email']) . ')<br>' . e($f['website'] ?? '') . '</p><p>' . nl2br(e($f['audience'])) . '</p><p><a href="' . e(base_url('admin/affiliates')) . '">Review in admin</a></p>'));
+                $sent = true;
+            }
+        }
+        render('affiliates', [
+            'title' => 'Affiliate programme: earn up to 25% on travel eSIMs',
+            'description' => 'Join the Roam365 affiliate programme. Share travel eSIMs with your audience and earn 10% to 25% commission on every sale, paid monthly.',
+            'sent' => $sent, 'err' => $err,
+        ]);
+        break;
+
+    case (bool) preg_match('#^/partner/([a-f0-9]{32})$#', $path, $m):
+        $a = aff_get('token', $m[1]);
+        if (!$a || !in_array($a['status'], ['active', 'paused'], true)) {
+            not_found();
+        }
+        session_start();
+        if ($method === 'POST') {
+            csrf_check();
+            $pp = trim((string) ($_POST['paypal'] ?? ''));
+            db()->prepare('UPDATE affiliates SET payout_details = ? WHERE id = ?')->execute([filter_var($pp, FILTER_VALIDATE_EMAIL) ? $pp : null, $a['id']]);
+            redirect('/partner/' . $a['token'] . '?saved=1');
+        }
+        render('partner', ['title' => 'Your affiliate dashboard', 'noindex' => true, 'a' => $a, 'stmt' => aff_statement($a)]);
+        break;
+
     case $path === '/':
         if (!db()->query('SELECT COUNT(*) FROM plans')->fetchColumn()) {
             catalog_sync(); // first visit: fill the catalogue
@@ -78,6 +125,7 @@ switch (true) {
             'loc' => $loc,
             'plans' => $plans,
             'unlimited' => location_unlimited($loc),
+            'promo' => promo_current(),
             'regional' => $loc['is_region'] ? [] : regions_covering($loc),
         ]);
         break;
@@ -99,12 +147,15 @@ switch (true) {
         if ($price === null) {
             not_found();
         }
+        $promo = promo_current();
+        $fx = (float) setting('usd_to_gbp', '0.80');
+        $price = promo_price($price, (float) $plan['cost_usd'] * max(1, $days) * $fx, $promo);
         if (demo_mode() && preg_match('/^(sk|rk)_live_/', (string) setting('stripe_secret_key', ''))) {
             // Safety: never take real money while real eSIMs are switched off.
             render('message', ['title' => 'Opening soon', 'heading' => 'We\'re opening very soon', 'text' => 'Roam365 isn\'t taking orders just yet. Please check back shortly, or WhatsApp us and we\'ll let you know when we\'re live.']);
             break;
         }
-        $order = order_create($plan, $price, $email, $days);
+        $order = order_create($plan, $price, $email, $days, $promo['code'] ?? null);
         if (demo_mode() && setting('stripe_secret_key', '') === '') {
             // Demo: skip payment so the whole flow can be tried end to end.
             order_mark_paid($order, ['id' => 'demo', 'customer_details' => ['email' => $email]]);
@@ -202,7 +253,7 @@ switch (true) {
     case $path === '/sitemap.xml':
         header('Content-Type: application/xml');
         echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-        foreach (['', 'destinations', 'how-it-works', 'compatible-phones', 'help'] as $u) {
+        foreach (['', 'destinations', 'how-it-works', 'compatible-phones', 'help', 'affiliates'] as $u) {
             echo '<url><loc>' . e(base_url($u)) . '</loc></url>';
         }
         foreach (locations_all() as $l) {

@@ -90,10 +90,49 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   at INTEGER NOT NULL
 );
 SQL);
+    $pdo->exec(<<<SQL2
+CREATE TABLE IF NOT EXISTS affiliates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE NOT NULL,        -- used in links: ?ref=code
+  token TEXT UNIQUE NOT NULL,       -- private dashboard link
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  website TEXT,
+  audience TEXT,
+  status TEXT NOT NULL DEFAULT 'pending', -- pending | active | paused | rejected
+  payout_details TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL,
+  approved_at TEXT
+);
+CREATE TABLE IF NOT EXISTS aff_clicks (
+  affiliate_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  clicks INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (affiliate_id, day)
+);
+CREATE TABLE IF NOT EXISTS promo_codes (
+  code TEXT PRIMARY KEY COLLATE NOCASE,
+  kind TEXT NOT NULL DEFAULT 'costplus', -- costplus: cost + fees + margin% | percent: % off retail
+  value REAL NOT NULL DEFAULT 15,
+  active INTEGER NOT NULL DEFAULT 1,
+  max_uses INTEGER,
+  uses INTEGER NOT NULL DEFAULT 0,
+  note TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS aff_payouts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  affiliate_id INTEGER NOT NULL,
+  amount_pence INTEGER NOT NULL,
+  note TEXT,
+  paid_at TEXT NOT NULL
+);
+SQL2);
     // Columns added after launch.
     $add = [
         'plans' => ['daily' => 'INTEGER NOT NULL DEFAULT 0', 'fup' => 'TEXT'],
-        'orders' => ['period_days' => 'INTEGER'],
+        'orders' => ['period_days' => 'INTEGER', 'affiliate_id' => 'INTEGER', 'promo_code' => 'TEXT'],
     ];
     foreach ($add as $table => $cols) {
         $have = array_column($pdo->query("PRAGMA table_info($table)")->fetchAll(PDO::FETCH_ASSOC), 'name');

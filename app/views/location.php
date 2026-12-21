@@ -9,6 +9,15 @@ $best = $best ?: ($plans[intdiv(count($plans), 2)]['package_code'] ?? null);
 $networks = array_unique(array_filter(array_map(fn ($p) => $p['networks'], $plans)));
 $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
 ?>
+<?php
+$fx = (float) setting('usd_to_gbp', '0.80');
+$promo = $promo ?? null;
+$pp = fn (float $price, float $costUsd) => promo_price($price, $costUsd * $fx, $promo);
+$show = function (float $price, float $costUsd) use ($pp): string {
+    $n = $pp($price, $costUsd);
+    return $n < $price ? '<s class="was">' . money($price) . '</s> ' . money($n) : money($price);
+};
+?>
 <?php $bg = is_file(PUBLIC_DIR . '/assets/img/dest/' . $loc['slug'] . '.webp') ? '/assets/img/dest/' . $loc['slug'] . '.webp' : null; ?>
 <section class="<?= $bg ? 'loc-hero' : 'page-hero' ?>">
   <?php if ($bg): ?><img class="bg" src="<?= e($bg) ?>" alt="" fetchpriority="high"><?php endif; ?>
@@ -26,6 +35,7 @@ $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
   <div class="wrap buy-grid">
     <form class="plans" method="post" action="/checkout" data-buy>
       <?php if (!empty($_GET['error'])): ?><p class="alert">Please choose a plan, enter your email and confirm your phone supports eSIM.</p><?php endif; ?>
+      <?php if ($promo): ?><p class="alert soft promo-on">🎁 Code <strong><?= e(strtoupper($promo['code'])) ?></strong> applied: <?= $promo['kind'] === 'costplus' ? 'friends and family prices' : (int) $promo['value'] . '% off' ?>.</p><?php elseif (!empty($GLOBALS['promo_error'])): ?><p class="alert">That code isn't valid or has expired.</p><?php endif; ?>
       <?php if (!empty($_GET['cancelled'])): ?><p class="alert soft">Payment cancelled. Your plan is still here when you're ready.</p><?php endif; ?>
       <?php if (session_status() !== PHP_SESSION_ACTIVE) { session_start(); } echo csrf_field(); ?>
       <?php if (!empty($unlimited)): $u = $unlimited['plan']; $uDefault = isset($unlimited['options'][7]) ? 7 : array_key_first($unlimited['options']); ?>
@@ -39,12 +49,12 @@ $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
         <div class="plan-list">
           <?php foreach ($plans as $p): ?>
           <label class="plan">
-            <input type="radio" name="plan" value="<?= e($p['package_code']) ?>" data-price="<?= e(money($p['price'])) ?>" <?= $p['package_code'] === $best ? 'checked' : '' ?> required>
+            <input type="radio" name="plan" value="<?= e($p['package_code']) ?>" data-price="<?= e(money($pp($p['price'], (float) $p['cost_usd']))) ?>" <?= $p['package_code'] === $best ? 'checked' : '' ?> required>
             <span class="plan-body">
               <span class="plan-gb"><?= e(gb_label((float) $p['gb'])) ?></span>
               <span class="plan-days"><?= (int) $p['days'] ?> days</span>
               <?php if ($p['package_code'] === $best): ?><span class="badge">Most popular</span><?php endif; ?>
-              <span class="plan-price"><?= money($p['price']) ?></span>
+              <span class="plan-price"><?= $show($p['price'], (float) $p['cost_usd']) ?></span>
             </span>
           </label>
           <?php endforeach; ?>
@@ -57,13 +67,13 @@ $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
         <div class="plan-list">
           <?php foreach ($unlimited['options'] as $d => $price): ?>
           <label class="plan">
-            <input type="radio" name="plan" value="<?= e($u['package_code'] . ':' . $d) ?>" data-price="<?= e(money($price)) ?>" <?= $d === $uDefault ? 'data-default' : '' ?>>
+            <input type="radio" name="plan" value="<?= e($u['package_code'] . ':' . $d) ?>" data-price="<?= e(money($pp($price, $u['cost_usd'] * $d))) ?>" <?= $d === $uDefault ? 'data-default' : '' ?>>
             <span class="plan-body">
               <span class="plan-gb unl">Unlimited</span>
               <span class="plan-days"><?= (int) $d ?> days</span>
               <?php if ($d === $uDefault): ?><span class="badge">Most popular</span><?php endif; ?>
-              <span class="plan-price"><?= money($price) ?></span>
-              <span class="plan-per small muted"><?= money(floor($price / $d * 100) / 100) ?>/day</span>
+              <span class="plan-price"><?= $show($price, $u['cost_usd'] * $d) ?></span>
+              <span class="plan-per small muted"><?= money(floor($pp($price, $u['cost_usd'] * $d) / $d * 100) / 100) ?>/day</span>
             </span>
           </label>
           <?php endforeach; ?>
@@ -74,11 +84,13 @@ $speeds = array_unique(array_filter(array_map(fn ($p) => $p['speed'], $plans)));
         <label for="email">Email for your eSIM</label>
         <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
         <label class="check"><input type="checkbox" name="compatible" value="1" required> My phone supports eSIM and is unlocked. <a href="/compatible-phones" target="_blank">Check</a></label>
-        <button class="btn btn-block" type="submit">Buy for <span data-total><?= money(array_values(array_filter($plans, fn ($p) => $p['package_code'] === $best))[0]['price'] ?? $plans[0]['price']) ?></span></button>
-        <p class="pay-note small muted">Secure checkout by Stripe · Apple Pay · Google Pay · cards</p>
+        <button class="btn btn-block" type="submit">Buy for <span data-total><?php $bp = array_values(array_filter($plans, fn ($p) => $p['package_code'] === $best))[0] ?? $plans[0]; echo money($pp($bp['price'], (float) $bp['cost_usd'])); ?></span></button>
+        <?= pay_badges('in-buy') ?>
+        <?php if (!$promo): ?><details class="code-box"><summary>Have a code?</summary><div class="code-row"><input form="codeform" name="code" placeholder="Enter code" maxlength="30" autocomplete="off"><button form="codeform" class="btn btn-sm btn-ghost">Apply</button></div></details><?php endif; ?>
       </div>
     </form>
 
+    <form id="codeform" method="get" action="/esim/<?= e($loc['slug']) ?>"></form>
     <aside class="side">
       <div class="card">
         <h2 class="h3">What you get</h2>

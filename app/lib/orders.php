@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-function order_create(array $plan, float $price, string $email, int $days = 0): array
+function order_create(array $plan, float $price, string $email, int $days = 0, ?string $promo = null): array
 {
     $pdo = db();
     $token = random_token(16);
@@ -15,6 +15,11 @@ function order_create(array $plan, float $price, string $email, int $days = 0): 
     $st->execute([$token, $tmpRef, 'pending_payment', $email, $plan['package_code'], trim($planName), $plan['location_slug'],
         (int) round($price * 100), (float) $plan['cost_usd'] * max(1, $days), $days ?: null, now(), now()]);
     $id = (int) $pdo->lastInsertId();
+    if ($promo !== null) {
+        $pdo->prepare('UPDATE orders SET promo_code = ? WHERE id = ?')->execute([$promo, $id]);
+    } elseif ($aff = aff_for_order($email)) {
+        $pdo->prepare('UPDATE orders SET affiliate_id = ? WHERE id = ?')->execute([$aff, $id]);
+    }
     $ref = 'R365-' . str_pad((string) (1000 + $id), 6, '0', STR_PAD_LEFT);
     $pdo->prepare('UPDATE orders SET ref = ? WHERE id = ?')->execute([$ref, $id]);
     log_event($id, 'created', "Checkout started for $planName at " . money($price));
@@ -52,6 +57,9 @@ function order_mark_paid(array $order, array $session): void
         'stripe_session' => $session['id'] ?? null,
         'stripe_payment_intent' => $session['payment_intent'] ?? null,
     ]);
+    if (!empty($order['promo_code'])) {
+        db()->prepare('UPDATE promo_codes SET uses = uses + 1 WHERE code = ?')->execute([$order['promo_code']]);
+    }
     log_event((int) $order['id'], 'paid', 'Payment received ' . money($order['amount_pence'] / 100));
     order_fulfil(order_by('id', (string) $order['id']));
 }

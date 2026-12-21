@@ -31,6 +31,7 @@ $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
       <a href="/destinations"<?= $path === '/destinations' ? ' aria-current="page"' : '' ?>>Destinations</a>
       <a href="/how-it-works"<?= $path === '/how-it-works' ? ' aria-current="page"' : '' ?>>How it works</a>
       <a href="/help"<?= $path === '/help' ? ' aria-current="page"' : '' ?>>Help</a>
+      <a href="/affiliates"<?= $path === '/affiliates' ? ' aria-current="page"' : '' ?>>Affiliates</a>
     </nav>
     <a class="btn btn-sm" href="/destinations">Get an eSIM</a>
   </div>
@@ -51,7 +52,7 @@ $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
     </div>
     <div>
       <h3>Help</h3>
-      <a href="/how-it-works">How it works</a><a href="/compatible-phones">Compatible phones</a><a href="/help">Installation guide</a><a href="mailto:<?= e(setting('support_email')) ?>">Email us</a><a href="https://wa.me/<?= e(setting('whatsapp')) ?>">WhatsApp us</a>
+      <a href="/how-it-works">How it works</a><a href="/compatible-phones">Compatible phones</a><a href="/help">Installation guide</a><a href="/affiliates">Affiliates: earn up to 25%</a><a href="mailto:<?= e(setting('support_email')) ?>">Email us</a><a href="https://wa.me/<?= e(setting('whatsapp')) ?>">WhatsApp: <?= e(preg_replace('/^44(\d{4})(\d{6})$/', '0$1 $2', (string) setting('whatsapp'))) ?></a>
     </div>
     <div>
       <h3>Stay safe abroad</h3>
@@ -59,8 +60,15 @@ $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
       <a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/privacy">Privacy</a>
     </div>
   </div>
+  <div class="wrap footer-pay"><?= pay_badges('in-footer') ?></div>
   <div class="wrap footer-base small muted">© <?= date('Y') ?> Roam365. Prices include VAT where applicable.</div>
 </footer>
+<?php if (!str_starts_with($path, '/partner')): $wa = preg_replace('/\D/', '', (string) setting('whatsapp')); ?>
+<a class="wa-float" href="https://wa.me/<?= e($wa) ?>?text=<?= rawurlencode('Hi Roam365, I have a question about a travel eSIM') ?>" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.7 12.7-12.7S23 3 16 3zm0 23.2c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.2-4-.3-.4c-1.1-1.7-1.7-3.7-1.7-5.7C5.3 9.8 10.1 5.2 16 5.2s10.6 4.7 10.6 10.5S21.9 26.2 16 26.2zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.2-.7-1.7-1-2.3-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.3.2-1.5-.1-.1-.3-.2-.6-.3z"/></svg>
+  <span class="wa-label">Questions? WhatsApp us</span>
+</a>
+<?php endif; ?>
 <script src="<?= asset('js/app.js') ?>" defer></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 <header class="admin-bar"><div class="wrap admin-bar-inner">
   <a class="logo logo-light" href="/admin">roam<span>365</span> <small>admin</small></a>
   <?php if (!empty($_SESSION['admin'])): ?>
-  <nav><a href="/admin">Dashboard</a><a href="/admin/orders">Orders</a><a href="/admin/destinations">Destinations</a><a href="/admin/pricing">Prices</a><a href="/admin/settings">Settings</a><a href="/" target="_blank">View site ↗</a><a href="/admin/logout">Sign out</a></nav>
+  <nav><a href="/admin">Dashboard</a><a href="/admin/orders">Orders</a><a href="/admin/destinations">Destinations</a><a href="/admin/pricing">Prices</a><a href="/admin/affiliates">Affiliates</a><a href="/admin/codes">Codes</a><a href="/admin/settings">Settings</a><a href="/" target="_blank">View site ↗</a><a href="/admin/logout">Sign out</a></nav>
   <?php endif; ?>
 </div></header>
 <main class="wrap admin-main">

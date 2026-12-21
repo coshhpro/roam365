@@ -26,8 +26,9 @@ $dataFrom = $popular ? min(array_column($popular, 'from')) : 2.99;
       <script type="application/json" id="search-index"><?= json_encode(search_index(), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
         <p class="search-pop">Popular: <?php foreach (array_slice($popular, 0, 5) as $p): ?><a href="/esim/<?= e($p['slug']) ?>"><?= e(preg_replace('/\s*\(.*\)$/', '', $p['name'])) ?></a><?php endforeach; ?></p>
       </div>
+      <?= pay_badges('in-hero') ?>
       <ul class="trust-row">
-        <li>🇬🇧 UK company</li><li>🔒 Secure checkout by Stripe</li><li>📲 Apple Pay &amp; Google Pay</li><li>💬 WhatsApp support</li>
+        <li>🇬🇧 UK company</li><li>⚡ eSIM by email in seconds</li><li><a class="wa-inline" href="https://wa.me/<?= e(setting('whatsapp')) ?>" target="_blank" rel="noopener">💬 WhatsApp support</a></li>
       </ul>
     </div>
     <div class="hero2-media">
@@ -110,7 +111,7 @@ $dataFrom = $popular ? min(array_column($popular, 'from')) : 2.99;
       <div class="feat"><span class="feat-ico">📡</span><h3>Fast local networks</h3><p>4G and 5G where available, on leading local operators in every country.</p></div>
       <div class="feat"><span class="feat-ico">📱</span><h3>Keep your UK number</h3><p>Your normal SIM stays in, so calls and texts still reach you.</p></div>
       <div class="feat"><span class="feat-ico">🌍</span><h3><?= count($all) ?> destinations</h3><p>Single countries and regional plans, like one eSIM for 35 European countries.</p></div>
-      <div class="feat"><span class="feat-ico">🙋</span><h3>Real people</h3><p>Stuck? WhatsApp or email us and a real person in the UK will help.</p></div>
+      <div class="feat"><span class="feat-ico">🙋</span><h3>Real people</h3><p>Stuck? <a href="https://wa.me/<?= e(setting('whatsapp')) ?>" target="_blank" rel="noopener">WhatsApp us on <?= e(preg_replace('/^44(\d{4})(\d{6})$/', '0$1 $2', (string) setting('whatsapp'))) ?></a> or email, and a real person in the UK will help.</p></div>
     </div>
   </div>
 </section>
@@ -123,6 +124,15 @@ $dataFrom = $popular ? min(array_column($popular, 'from')) : 2.99;
     <details><summary>When does my plan start?</summary><p>When your phone first connects to a network in your destination, not when you buy or install it. Install it at home whenever suits you.</p></details>
     <details><summary>Can I use WhatsApp and make calls over data?</summary><p>Yes. WhatsApp, FaceTime and other internet calls work normally over your eSIM data.</p></details>
     <details><summary>What if it doesn't work?</summary><p>Message us and we'll sort it. If an eSIM hasn't been installed, we can refund it. See our <a href="/refunds">refund policy</a>.</p></details>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <a class="aff-teaser" href="/affiliates">
+      <span><span class="eyebrow">For creators, bloggers and travel groups</span><strong>Earn up to 25% sharing Roam365</strong><span class="muted">Join our affiliate programme: your own link, a live dashboard and monthly payouts.</span></span>
+      <span class="btn">Become an affiliate</span>
+    </a>
   </div>
 </section>
 

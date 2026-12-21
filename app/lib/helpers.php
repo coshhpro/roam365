@@ -150,3 +150,20 @@ function gb_label(float $gb): string
     }
     return rtrim(rtrim(number_format($gb, 1), '0'), '.') . 'GB';
 }
+
+/** Payment method badges (plain text marks). PayPal and Klarna only show once switched on in Admin › Settings. */
+function pay_badges(string $class = ''): string
+{
+    $m = ['Visa' => 'visa', 'Mastercard' => 'mc', 'Amex' => 'amex', 'Apple Pay' => 'apple', 'Google Pay' => 'google'];
+    if (setting('pay_paypal', '0') === '1') {
+        $m['PayPal'] = 'paypal';
+    }
+    if (setting('pay_klarna', '0') === '1') {
+        $m['Klarna'] = 'klarna';
+    }
+    $out = '<div class="pay-badges ' . e($class) . '"><span class="pay-lock">🔒 Secure checkout by Stripe</span><span class="pay-list">';
+    foreach ($m as $label => $k) {
+        $out .= '<span class="pb pb-' . $k . '">' . e($label) . '</span>';
+    }
+    return $out . '</span></div>';
+}

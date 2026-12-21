@@ -235,6 +235,9 @@ switch ($sub) {
                 }
             }
             setting_set('demo_mode', !empty($_POST['demo_mode']) ? '1' : '0');
+            setting_set('pay_paypal', !empty($_POST['pay_paypal']) ? '1' : '0');
+            setting_set('pay_klarna', !empty($_POST['pay_klarna']) ? '1' : '0');
+            setting_set('vat_registered', !empty($_POST['vat_registered']) ? '1' : '0');
             if (!empty($_POST['new_password'])) {
                 if (strlen((string) $_POST['new_password']) < 12) {
                     admin_flash('New password must be at least 12 characters.', 'err');
@@ -271,6 +274,76 @@ switch ($sub) {
             redirect('/admin/settings');
         }
         admin_render('settings', ['title' => 'Settings']);
+        break;
+
+    case '/codes':
+        if ($method === 'POST') {
+            $act = (string) ($_POST['act'] ?? '');
+            $code = strtoupper(trim((string) ($_POST['code'] ?? '')));
+            if ($act === 'create') {
+                if (!preg_match('/^[A-Z0-9-]{3,30}$/', $code)) {
+                    admin_flash('Codes are 3-30 letters, numbers or dashes.', 'err');
+                } else {
+                    $kind = ($_POST['kind'] ?? '') === 'percent' ? 'percent' : 'costplus';
+                    $val = max(0, min(90, (float) ($_POST['value'] ?? 15)));
+                    $max = (int) ($_POST['max_uses'] ?? 0);
+                    try {
+                        db()->prepare('INSERT INTO promo_codes(code, kind, value, max_uses, note, created_at) VALUES(?,?,?,?,?,?)')
+                            ->execute([$code, $kind, $val, $max > 0 ? $max : null, trim((string) ($_POST['note'] ?? '')), now()]);
+                        admin_flash("Code $code created. Share: " . base_url('?code=' . $code));
+                    } catch (PDOException $ex) {
+                        admin_flash('That code already exists.', 'err');
+                    }
+                }
+            } elseif (in_array($act, ['on', 'off'], true)) {
+                db()->prepare('UPDATE promo_codes SET active = ? WHERE code = ?')->execute([$act === 'on' ? 1 : 0, $code]);
+                admin_flash("Code $code " . ($act === 'on' ? 'switched on.' : 'switched off.'));
+            }
+            redirect('/admin/codes');
+        }
+        $codes = db()->query("SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.promo_code = c.code AND o.status IN ('paid','ordering','ready','failed')) AS sold,
+            (SELECT COALESCE(SUM(amount_pence),0) FROM orders o WHERE o.promo_code = c.code AND o.status IN ('paid','ordering','ready','failed')) AS revenue FROM promo_codes c ORDER BY created_at DESC")->fetchAll();
+        admin_render('codes', ['title' => 'Discount codes', 'codes' => $codes]);
+        break;
+
+    case '/affiliates':
+        if ($method === 'POST') {
+            $a = aff_get('id', (string) (int) ($_POST['id'] ?? 0));
+            $act = (string) ($_POST['act'] ?? '');
+            if ($a) {
+                if ($act === 'approve') {
+                    db()->prepare("UPDATE affiliates SET status = 'active', approved_at = COALESCE(approved_at, ?) WHERE id = ?")->execute([now(), $a['id']]);
+                    $sent = mail_aff_approved(aff_get('id', (string) $a['id']));
+                    admin_flash($a['name'] . ' approved.' . ($sent ? ' Welcome email sent.' : ' Welcome email could not be sent: copy their dashboard link below.'));
+                } elseif (in_array($act, ['pause', 'reject'], true)) {
+                    db()->prepare('UPDATE affiliates SET status = ? WHERE id = ?')->execute([$act === 'pause' ? 'paused' : 'rejected', $a['id']]);
+                    admin_flash($a['name'] . ($act === 'pause' ? ' paused.' : ' rejected.'));
+                } elseif ($act === 'payout') {
+                    $amt = round((float) ($_POST['amount'] ?? 0), 2);
+                    if ($amt > 0) {
+                        db()->prepare('INSERT INTO aff_payouts(affiliate_id, amount_pence, note, paid_at) VALUES(?,?,?,?)')
+                            ->execute([$a['id'], (int) round($amt * 100), trim((string) ($_POST['note'] ?? '')), now()]);
+                        admin_flash('Payout of ' . money($amt) . ' to ' . $a['name'] . ' recorded.');
+                    }
+                } elseif ($act === 'code') {
+                    $code = strtolower(trim((string) ($_POST['code'] ?? '')));
+                    if (preg_match('/^[a-z0-9-]{3,30}$/', $code) && !aff_get('code', $code)) {
+                        db()->prepare('UPDATE affiliates SET code = ? WHERE id = ?')->execute([$code, $a['id']]);
+                        admin_flash('Link code changed to ' . $code . '.');
+                    } else {
+                        admin_flash('That code is taken or invalid (3-30 letters, numbers or dashes).', 'err');
+                    }
+                }
+            }
+            redirect('/admin/affiliates');
+        }
+        $rows = db()->query("SELECT * FROM affiliates ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, created_at DESC")->fetchAll();
+        foreach ($rows as &$r) {
+            $r['stmt'] = aff_statement($r);
+            $r['clicks'] = aff_clicks((int) $r['id'], date('Y-m'));
+        }
+        unset($r);
+        admin_render('affiliates', ['title' => 'Affiliates', 'rows' => $rows]);
         break;
 
     default:
