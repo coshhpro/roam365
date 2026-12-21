@@ -340,3 +340,11 @@ code{background:#EEF2F6;border-radius:6px;padding:.1rem .35rem;font-size:.85em;w
 .wa-float svg{width:28px;height:28px}
 @media(max-width:700px){.wa-float{padding:.75rem}.wa-label{display:none}}
 .wa-inline{color:inherit;text-decoration:none}.wa-inline:hover{color:#128C4A}
+.guide-grid{display:grid;grid-template-columns:1fr 320px;gap:3rem;align-items:start}
+@media(max-width:900px){.guide-grid{grid-template-columns:1fr}}
+.guide-body h2{font-size:1.5rem;margin:2.2rem 0 .7rem;letter-spacing:-.01em}.guide-body h2:first-child{margin-top:0}
+.guide-body p,.guide-body li{color:var(--ink2);font-size:1.03rem}
+.guide-body details{border-bottom:1px solid var(--line);padding:.8rem 0}.guide-body summary{font-weight:600;cursor:pointer}
+.steps-plain{padding-left:1.2rem;display:grid;gap:.5rem}
+.guide-side{display:grid;gap:1rem}.sticky-card{position:sticky;top:90px}
+.loc-hero .btn{margin-top:.6rem}

@@ -114,6 +114,9 @@ $show = function (float $price, float $costUsd) use ($pp): string {
         <p class="flag-row"><?php foreach ($codes as $c): ?><img class="flag flag-sm" src="<?= e(flag_url($c)) ?>" alt="<?= e($c) ?>" title="<?= e($c) ?>" loading="lazy"><?php endforeach; ?></p>
       </div>
       <?php endif; ?>
+      <?php if ($gs = guide_for($loc['slug'])): ?>
+      <div class="card"><h2 class="h3">Before you go</h2><p class="small">Read our <a href="/guides/<?= e($gs) ?>"><?= e($short) ?> eSIM guide</a>: how much data you need, roaming tips and setup.</p></div>
+      <?php endif; ?>
       <?php if (!empty($regional)): ?>
       <div class="card">
         <h2 class="h3">Visiting more countries?</h2>

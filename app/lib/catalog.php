@@ -371,3 +371,20 @@ function regions_covering(array $loc): array
     usort($out, fn ($a, $b) => count(explode(',', $a['codes'])) <=> count(explode(',', $b['codes'])));
     return array_slice($out, 0, 3);
 }
+
+function guides_all(): array
+{
+    static $g = null;
+    return $g ??= require APP_DIR . '/guides.php';
+}
+
+/** Guide slug for a destination, if one exists. */
+function guide_for(string $destSlug): ?string
+{
+    foreach (guides_all() as $slug => $g) {
+        if ($g['dest'] === $destSlug) {
+            return $slug;
+        }
+    }
+    return null;
+}

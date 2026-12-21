@@ -84,6 +84,20 @@ switch (true) {
         render('partner', ['title' => 'Your affiliate dashboard', 'noindex' => true, 'a' => $a, 'stmt' => aff_statement($a)]);
         break;
 
+    case $path === '/guides':
+        render('guides', ['title' => 'Travel eSIM guides', 'description' => 'Destination guides for UK travellers: how much data you need, roaming tips and eSIM prices for Spain, Turkey, Greece, the USA and more.']);
+        break;
+
+    case (bool) preg_match('#^/guides/([a-z0-9-]+)$#', $path, $m):
+        $g = guides_all()[$m[1]] ?? null;
+        $gl = $g ? location_get($g['dest']) : null;
+        if (!$g || !$gl) {
+            not_found();
+        }
+        render('guide', ['title' => $g['title'], 'description' => $g['desc'], 'g' => $g, 'gslug' => $m[1], 'loc' => $gl,
+            'plans' => location_plans($gl), 'unlimited' => location_unlimited($gl)]);
+        break;
+
     case $path === '/':
         if (!db()->query('SELECT COUNT(*) FROM plans')->fetchColumn()) {
             catalog_sync(); // first visit: fill the catalogue
@@ -270,7 +284,7 @@ switch (true) {
     case $path === '/sitemap.xml':
         header('Content-Type: application/xml');
         echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-        foreach (['', 'destinations', 'how-it-works', 'compatible-phones', 'help', 'affiliates'] as $u) {
+        foreach (array_merge(['', 'destinations', 'how-it-works', 'compatible-phones', 'help', 'affiliates', 'guides'], array_map(fn ($k) => 'guides/' . $k, array_keys(guides_all()))) as $u) {
             echo '<url><loc>' . e(base_url($u)) . '</loc></url>';
         }
         foreach (locations_all() as $l) {

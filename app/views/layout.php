@@ -29,6 +29,7 @@ $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
     <a class="logo" href="/" aria-label="Roam365 home">roam<span>365</span></a>
     <nav class="nav" aria-label="Main">
       <a href="/destinations"<?= $path === '/destinations' ? ' aria-current="page"' : '' ?>>Destinations</a>
+      <a href="/guides"<?= str_starts_with($path, '/guides') ? ' aria-current="page"' : '' ?>>Guides</a>
       <a href="/how-it-works"<?= $path === '/how-it-works' ? ' aria-current="page"' : '' ?>>How it works</a>
       <a href="/help"<?= $path === '/help' ? ' aria-current="page"' : '' ?>>Help</a>
       <a href="/affiliates"<?= $path === '/affiliates' ? ' aria-current="page"' : '' ?>>Affiliates</a>
@@ -52,7 +53,7 @@ $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
     </div>
     <div>
       <h3>Help</h3>
-      <a href="/how-it-works">How it works</a><a href="/compatible-phones">Compatible phones</a><a href="/help">Installation guide</a><a href="/affiliates">Affiliates: earn up to 25%</a><a href="mailto:<?= e(setting('support_email')) ?>">Email us</a><a href="https://wa.me/<?= e(setting('whatsapp')) ?>">WhatsApp: <?= e(preg_replace('/^44(\d{4})(\d{6})$/', '0$1 $2', (string) setting('whatsapp'))) ?></a>
+      <a href="/how-it-works">How it works</a><a href="/compatible-phones">Compatible phones</a><a href="/help">Installation guide</a><a href="/guides">Travel guides</a><a href="/affiliates">Affiliates: earn up to 25%</a><a href="mailto:<?= e(setting('support_email')) ?>">Email us</a><a href="https://wa.me/<?= e(setting('whatsapp')) ?>">WhatsApp: <?= e(preg_replace('/^44(\d{4})(\d{6})$/', '0$1 $2', (string) setting('whatsapp'))) ?></a>
     </div>
     <div>
       <h3>Stay safe abroad</h3>
