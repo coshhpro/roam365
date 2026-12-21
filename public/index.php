@@ -118,7 +118,7 @@ switch (true) {
         }
         render('destinations', [
             'title' => 'All eSIM destinations',
-            'description' => 'Choose from travel eSIMs for over 150 countries and regions. Instant delivery, no roaming charges.',
+            'description' => 'Travel eSIMs for ' . count(locations_all()) . ' countries and regions, from £2.99. Search your destination, get your QR code by email in seconds.',
             'all' => locations_all(),
         ]);
         break;
@@ -278,7 +278,15 @@ switch (true) {
             'privacy' => 'Privacy policy',
             'refunds' => 'Refund policy',
         ];
-        render('page-' . $page, ['title' => $titles[$page]]);
+        $descs = [
+            'how-it-works' => 'How a travel eSIM works: buy online, get your QR code by email in seconds, install at home and switch on when you land. Keep your UK number.',
+            'compatible-phones' => 'Check if your phone supports eSIM: iPhone XR and newer, Google Pixel 3 and newer, Samsung Galaxy S20 and newer, plus how to check it is unlocked.',
+            'help' => 'Step-by-step help installing your Roam365 eSIM on iPhone and Android, switching it on abroad and fixing common problems. UK support on WhatsApp.',
+            'terms' => 'Roam365 terms of sale for travel eSIMs, sold by Hosts365 Web Services Limited.',
+            'privacy' => 'How Roam365 collects, uses and protects your personal data.',
+            'refunds' => 'Roam365 refund policy: full refunds on eSIMs that have not been installed, and what to do if your eSIM does not work.',
+        ];
+        render('page-' . $page, ['title' => $titles[$page], 'description' => $descs[$page] ?? null]);
         break;
 
     case $path === '/sitemap.xml':
@@ -295,7 +303,7 @@ switch (true) {
 
     case $path === '/robots.txt':
         header('Content-Type: text/plain');
-        echo "User-agent: *\nDisallow: /admin\nDisallow: /order/\nSitemap: " . base_url('sitemap.xml') . "\n";
+        echo "User-agent: *\nDisallow: /admin\nDisallow: /order/\nDisallow: /partner/\nDisallow: /checkout\nDisallow: /webhook/\nSitemap: " . base_url('sitemap.xml') . "\n";
         break;
 
     default:

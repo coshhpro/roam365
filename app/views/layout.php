@@ -1,20 +1,23 @@
 <?php
 /** @var string $content */
 $title = $title ?? 'Roam365';
-$description = $description ?? 'Travel eSIMs for 150+ countries. Instant delivery, no roaming charges.';
+$description = $description ?? 'Travel eSIMs for 200+ destinations from £2.99. Instant delivery by email, no roaming charges.';
 $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
 ?><!doctype html>
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($title) ?> | Roam365</title>
+<title><?= e(mb_strlen($title) > 52 ? $title : $title . ' | Roam365') ?></title>
 <meta name="description" content="<?= e($description) ?>">
 <?php if (!empty($noindex)): ?><meta name="robots" content="noindex"><?php endif; ?>
 <link rel="canonical" href="<?= e(base_url(ltrim($path, '/'))) ?>">
 <meta property="og:title" content="<?= e($title) ?>">
 <meta property="og:description" content="<?= e($description) ?>">
 <meta property="og:type" content="website">
+<meta property="og:url" content="<?= e(base_url(ltrim($path, '/'))) ?>">
+<meta property="og:site_name" content="Roam365">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:image" content="<?= e(base_url('assets/img/og.png')) ?>">
 <meta name="theme-color" content="#0B1424">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
@@ -47,7 +50,7 @@ $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
   <div class="wrap footer-grid">
     <div>
       <a class="logo logo-light" href="/">roam<span>365</span></a>
-      <p class="muted">Travel data for 150+ countries, delivered in seconds. Run from County Durham, UK.</p>
+      <p class="muted">Travel data for 200+ destinations, delivered in seconds. Run from County Durham, UK.</p>
       <p class="muted small">Roam365 is a service of <a href="https://hosts365.co.uk">Hosts365 Web Services Limited</a>. Company no. 13180746.</p>
     </div>
     <div>
