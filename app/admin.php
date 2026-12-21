@@ -235,8 +235,8 @@ switch ($sub) {
                 }
             }
             setting_set('demo_mode', !empty($_POST['demo_mode']) ? '1' : '0');
-            setting_set('pay_paypal', !empty($_POST['pay_paypal']) ? '1' : '0');
-            setting_set('pay_klarna', !empty($_POST['pay_klarna']) ? '1' : '0');
+            setting_set('hide_paypal', !empty($_POST['hide_paypal']) ? '1' : '0');
+            setting_set('hide_klarna', !empty($_POST['hide_klarna']) ? '1' : '0');
             setting_set('vat_registered', !empty($_POST['vat_registered']) ? '1' : '0');
             if (!empty($_POST['new_password'])) {
                 if (strlen((string) $_POST['new_password']) < 12) {

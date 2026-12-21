@@ -16,8 +16,8 @@
 <label>Emails come from<input name="mail_from" value="<?= e(setting('mail_from')) ?>"></label>
 <label>WhatsApp number (international, no +)<input name="whatsapp" value="<?= e(setting('whatsapp')) ?>"></label>
 <label class="check"><input type="checkbox" name="vat_registered" value="1" <?= setting('vat_registered', '0') === '1' ? 'checked' : '' ?>> Hosts365 is VAT-registered (friends and family prices then include VAT, so you still break even)</label>
-<label class="check"><input type="checkbox" name="pay_paypal" value="1" <?= setting('pay_paypal', '0') === '1' ? 'checked' : '' ?>> Show PayPal badge (turn PayPal on in Stripe › Settings › Payment methods first)</label>
-<label class="check"><input type="checkbox" name="pay_klarna" value="1" <?= setting('pay_klarna', '0') === '1' ? 'checked' : '' ?>> Show Klarna badge (turn Klarna on in Stripe first)</label>
+<label class="check"><input type="checkbox" name="hide_paypal" value="1" <?= setting('hide_paypal', '0') === '1' ? 'checked' : '' ?>> Hide the PayPal badge (only if PayPal is switched off in Stripe)</label>
+<label class="check"><input type="checkbox" name="hide_klarna" value="1" <?= setting('hide_klarna', '0') === '1' ? 'checked' : '' ?>> Hide the Klarna badge (only if Klarna is switched off in Stripe)</label>
 <label class="check"><input type="checkbox" name="demo_mode" value="1" <?= setting('demo_mode', '1') === '1' ? 'checked' : '' ?>> Preview mode (no real eSIMs ordered)</label>
 <label>New admin password (optional)<input name="new_password" type="password" autocomplete="new-password" minlength="12"></label>
 <p class="small muted">Background job last ran: <?= e(setting('last_cron', 'never')) ?> (cPanel cron every 5 minutes: <code>/opt/cpanel/ea-php83/root/usr/bin/php /home/roam365co/roam365_app/app/cron.php</code>)</p></div>
