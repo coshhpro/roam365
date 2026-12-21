@@ -228,7 +228,7 @@ switch ($sub) {
                 setting_set($k, trim((string) ($_POST[$k] ?? '')));
             }
             // Secrets: only replace when a new value is typed.
-            foreach (['esim_access_code', 'esim_secret_key', 'stripe_secret_key', 'stripe_webhook_secret', 'brevo_api_key'] as $k) {
+            foreach (['esim_access_code', 'esim_secret_key', 'stripe_secret_key', 'stripe_webhook_secret'] as $k) {
                 $v = trim((string) ($_POST[$k] ?? ''));
                 if ($v !== '') {
                     setting_set($k, $v);
@@ -246,10 +246,6 @@ switch ($sub) {
                 setting_set('admin_password_hash', password_hash((string) $_POST['new_password'], PASSWORD_DEFAULT));
             }
             $msg = 'Settings saved.';
-            if (($_POST['action'] ?? '') === 'testmail') {
-                $ok = mail_send((string) setting('support_email'), 'Roam365 test email', mail_layout('Test email', '<p>If you can read this, order emails are working.</p>'));
-                $msg .= $ok ? ' Test email sent to ' . setting('support_email') . ' (' . setting('mail_last', 'server mail') . ').' : ' Test email failed: ' . setting('mail_last', '');
-            }
             if (($_POST['action'] ?? '') === 'test') {
                 $bal = esim_call('/balance/query');
                 $msg .= esim_ok($bal) ? ' eSIM Access connected: balance $' . number_format(((float) $bal['obj']['balance']) / 10000, 2) . '.' : ' eSIM Access test failed: ' . esim_err($bal);

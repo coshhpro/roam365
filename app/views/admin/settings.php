@@ -10,10 +10,6 @@
 <label>Secret key<input name="stripe_secret_key" type="password" autocomplete="off" placeholder="<?= $mask('stripe_secret_key') ?>"></label>
 <label>Webhook signing secret<input name="stripe_webhook_secret" type="password" autocomplete="off" placeholder="<?= $mask('stripe_webhook_secret') ?>"></label>
 <p class="small muted">Created automatically when you click "Save and test connections". To add it by hand instead: in Stripe › Developers › Webhooks, add endpoint <code><?= e(base_url('webhook/stripe')) ?></code> with the events <code>checkout.session.completed</code> and <code>checkout.session.async_payment_succeeded</code>, then paste its signing secret here.</p></div>
-<div class="card"><h2 class="h3">Email delivery (Brevo)</h2>
-<label>Brevo API key<input name="brevo_api_key" type="password" autocomplete="off" placeholder="<?= $mask('brevo_api_key') ?>"></label>
-<p class="small muted">Optional but recommended: order emails (with the QR code) go out through Brevo for much better inbox delivery. Brevo › SMTP &amp; API › API keys. Leave blank to use the server's own mail. Last send: <?= e(setting('mail_last', 'n/a')) ?></p>
-<p><button class="btn btn-ghost" name="action" value="testmail">Save and send a test email</button></p></div>
 <div class="card"><h2 class="h3">Site</h2>
 <label>Site address<input name="site_url" value="<?= e(setting('site_url', '')) ?>" placeholder="https://roam365.co.uk"></label>
 <label>Support email<input name="support_email" value="<?= e(setting('support_email')) ?>"></label>
