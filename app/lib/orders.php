@@ -157,10 +157,11 @@ function order_poll(array $order): bool
     }
     log_event($id, 'ready', 'eSIM ready');
     $o = order_by('id', (string) $id);
-    if (!$o['emailed_at']) {
-        if (mail_esim_ready($o)) {
-            order_update($id, ['emailed_at' => now()]);
-        }
+    // Atomic claim so two simultaneous checks can't both send the email.
+    $claim = db()->prepare('UPDATE orders SET emailed_at = ? WHERE id = ? AND emailed_at IS NULL');
+    $claim->execute([now(), $id]);
+    if ($claim->rowCount() === 1 && !mail_esim_ready($o)) {
+        db()->prepare('UPDATE orders SET emailed_at = NULL WHERE id = ?')->execute([$id]);
     }
     return true;
 }

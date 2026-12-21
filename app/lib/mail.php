@@ -7,18 +7,29 @@ function mail_send(string $to, string $subject, string $html, ?string $replyTo =
         return false;
     }
     $from = (string) setting('mail_from');
+    $fromAddr = preg_match('/<([^>]+)>/', $from, $m) ? $m[1] : $from;
+    $domain = substr(strrchr($fromAddr, '@') ?: '@roam365.co.uk', 1);
+    // Plain-text + HTML (HTML-only mail scores worse with Sky, Yahoo and Outlook filters).
+    $text = trim(html_entity_decode(strip_tags(preg_replace(['#<br\s*/?>#i', '#</(p|h[1-6]|li|tr|div)>#i', '#<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>#is'], ["\n", "\n\n", '$2 ($1)'], preg_replace('#<(style|head)[^>]*>.*?</\1>#is', '', $html))), ENT_QUOTES, 'UTF-8'));
+    $text = preg_replace("/\n{3,}/", "\n\n", preg_replace('/[ \t]+/', ' ', $text));
+    $b = 'b' . bin2hex(random_bytes(12));
     $headers = [
         'MIME-Version: 1.0',
-        'Content-Type: text/html; charset=UTF-8',
+        'Content-Type: multipart/alternative; boundary="' . $b . '"',
         'From: ' . $from,
         'Reply-To: ' . ($replyTo ?: setting('support_email')),
+        'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . $domain . '>',
+        'Date: ' . date('r'),
+        'X-Entity-Ref-ID: ' . bin2hex(random_bytes(8)),
     ];
-    $fromAddr = preg_match('/<([^>]+)>/', $from, $m) ? $m[1] : $from;
+    $body = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text))
+        . "--$b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html))
+        . "--$b--\r\n";
     if (getenv('ROAM_MAIL_LOG')) {
         file_put_contents(STORAGE_DIR . '/mail.log', "To: $to\nSubject: $subject\n\n$html\n\n-----\n", FILE_APPEND);
         return true;
     }
-    return mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $html, implode("\r\n", $headers), '-f' . $fromAddr);
+    return mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, implode("\r\n", $headers), '-f' . $fromAddr);
 }
 
 function mail_layout(string $title, string $body): string
