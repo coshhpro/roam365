@@ -8,6 +8,7 @@ $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<?php if (preg_match('/id(\d+)/', (string) setting('app_store_url', ''), $am)): ?><meta name="apple-itunes-app" content="app-id=<?= e($am[1]) ?>"><?php endif; ?>
 <title><?= e(mb_strlen($title) > 52 ? $title : $title . ' | Roam365') ?></title>
 <meta name="description" content="<?= e($description) ?>">
 <?php if (!empty($noindex)): ?><meta name="robots" content="noindex"><?php endif; ?>

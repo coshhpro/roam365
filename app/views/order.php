@@ -54,7 +54,7 @@
         <p class="small muted">ICCID <?= e($order['iccid']) ?> · Each eSIM can only be installed once. Don't delete it until your trip is over.</p>
       </div>
     </div>
-    <div class="card account-cta"><strong>Your eSIM is saved in My eSIMs.</strong> Sign in any time with <?= e($order['email']) ?> to get this QR code again, check your data and top up. <a href="/account">Go to My eSIMs</a></div>
+    <div class="card account-cta"><strong>Your eSIM is saved in My eSIMs.</strong> Sign in any time with <?= e($order['email']) ?> to get this QR code again, check your data and top up. <a href="/account">Go to My eSIMs</a><?php if (setting('app_store_url', '') !== ''): ?><br>Or get the Roam365 iPhone app to check your data and top up on the go.<div style="margin-top:10px"><?= app_store_button() ?></div><?php endif; ?></div>
     <div class="card vpn-card">
       <strong>Staying somewhere with public Wi-Fi?</strong> Keep your logins private with a <a href="https://hosts365.co.uk/our-plans/">Hosts365 VPN</a>.
     </div>
