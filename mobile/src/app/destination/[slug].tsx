@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, Card, Flag, H1, H2, Loading, Notice, P, Screen } from '@/components/ui';
 import { api, type DestinationDetail, type PlanOption } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { nativePayAvailable, payNative } from '@/lib/nativePay';
 import { payInBrowser } from '@/lib/pay';
 import { C } from '@/lib/theme';
 
@@ -50,12 +51,23 @@ export default function DestinationScreen() {
     setBuyErr(null);
     try {
       auth.rememberEmail(email.trim());
-      const r = await api<{ order: string; checkout_url: string }>('/checkout', {
+      const r = await api<{ order: string; checkout_url?: string; client_secret?: string; publishable_key?: string; amount_label?: string }>('/checkout', {
         method: 'POST',
-        body: { plan: chosen.plan, email: email.trim(), compatible: ok, code: d?.code?.valid ? d.code.code : undefined },
+        body: { plan: chosen.plan, email: email.trim(), compatible: ok, code: d?.code?.valid ? d.code.code : undefined, native: nativePayAvailable },
       });
-      const back = await payInBrowser(r.checkout_url);
-      if (back) router.push(`/${back}` as `/order/${string}`);
+      if (r.client_secret && r.publishable_key) {
+        const res = await payNative({
+          publishableKey: r.publishable_key,
+          clientSecret: r.client_secret,
+          label: `${d?.destination.name} ${chosen.label}`,
+          amount: (r.amount_label ?? chosen.pay_label).replace(/[^0-9.]/g, ''),
+          email: email.trim(),
+        });
+        if (res === 'paid') router.push(`/order/${r.order}`);
+      } else if (r.checkout_url) {
+        const back = await payInBrowser(r.checkout_url);
+        if (back) router.push(`/${back}` as `/order/${string}`);
+      }
     } catch (e) {
       setBuyErr((e as Error).message);
     } finally {
@@ -146,8 +158,8 @@ export default function DestinationScreen() {
         )}
         {d.code ? <Notice kind={d.code.valid ? 'ok' : 'err'}>{d.code.valid ? `${d.code.code} applied.` : `${d.code.code} isn't valid or has expired.`}</Notice> : null}
         {buyErr ? <Notice kind="err">{buyErr}</Notice> : null}
-        <Button title={chosen ? `Pay ${chosen.pay_label}` : 'Choose a plan'} onPress={buy} loading={busy} disabled={!chosen || !emailOk || !ok} icon="lock-closed" />
-        <P small muted style={{ textAlign: 'center' }}>Secure checkout by Stripe. Apple Pay, cards and PayPal.</P>
+        <Button title={chosen ? `Buy for ${chosen.pay_label}` : 'Choose a plan'} onPress={buy} loading={busy} disabled={!chosen || !emailOk || !ok} icon="lock-closed" />
+        <P small muted style={{ textAlign: 'center' }}>Secure payment by Stripe. Apple Pay or card.</P>
       </Card>
     </Screen>
   );

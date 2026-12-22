@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Card, H1, H2, InstallCard, Loading, Notice, P, Pill, Screen, UsageBar } from '@/components/ui';
 import { api, type Esim } from '@/lib/api';
+import { nativePayAvailable, payNative } from '@/lib/nativePay';
 import { payInBrowser } from '@/lib/pay';
 import { C } from '@/lib/theme';
 
@@ -39,9 +40,24 @@ export default function EsimScreen() {
     setBusy(true);
     setErr(null);
     try {
-      const r = await api<{ topup: string; checkout_url: string }>(`/esims/${token}/topup`, { method: 'POST', body: { package: pick } });
-      const back = await payInBrowser(r.checkout_url);
-      if (back) router.push(`/${back}` as `/topup/${string}`);
+      const r = await api<{ topup: string; checkout_url?: string; client_secret?: string; publishable_key?: string; amount_label?: string; email?: string }>(
+        `/esims/${token}/topup`,
+        { method: 'POST', body: { package: pick, native: nativePayAvailable } },
+      );
+      if (r.client_secret && r.publishable_key) {
+        const opt = e?.topup?.options.find((o) => o.package === pick);
+        const res = await payNative({
+          publishableKey: r.publishable_key,
+          clientSecret: r.client_secret,
+          label: `Top-up ${opt?.label ?? ''}`.trim(),
+          amount: (r.amount_label ?? opt?.price_label ?? '').replace(/[^0-9.]/g, ''),
+          email: r.email,
+        });
+        if (res === 'paid') router.push(`/topup/${r.topup}`);
+      } else if (r.checkout_url) {
+        const back = await payInBrowser(r.checkout_url);
+        if (back) router.push(`/${back}` as `/topup/${string}`);
+      }
     } catch (x) {
       setErr((x as Error).message);
     } finally {
