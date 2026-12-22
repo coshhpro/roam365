@@ -298,6 +298,21 @@ switch ($sub) {
         admin_render('settings', ['title' => 'Settings']);
         break;
 
+    case '/mail-test':
+        // Sends a sample customer email to a deliverability checker (mail-tester.com or port25 only).
+        $to = trim((string) ($_GET['to'] ?? ''));
+        if (!preg_match('/^[a-z0-9._+-]+@(srv1\.mail-tester\.com|verifier\.port25\.com)$/i', $to)) {
+            exit('Only mail-tester.com or port25 verifier addresses are allowed.');
+        }
+        $o = db()->query("SELECT * FROM orders WHERE status = 'ready' ORDER BY id DESC LIMIT 1")->fetch();
+        if ($o) {
+            $o['email'] = $to;
+            $ok = mail_esim_ready($o);
+        } else {
+            $ok = mail_send($to, 'Your Roam365 sign-in code', mail_layout('Your sign-in code', '<p>Test</p>'));
+        }
+        exit($ok ? 'Sent to ' . e($to) : 'Send failed');
+
     case '/topup-check':
         // Read-only: asks eSIM Access which plans and sold eSIMs can be topped up. Nothing is bought.
         header('Content-Type: application/json');
