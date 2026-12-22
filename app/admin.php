@@ -250,7 +250,7 @@ switch ($sub) {
                 setting_set($k, trim((string) ($_POST[$k] ?? '')));
             }
             // Secrets: only replace when a new value is typed.
-            foreach (['esim_access_code', 'esim_secret_key', 'stripe_secret_key', 'stripe_webhook_secret'] as $k) {
+            foreach (['esim_access_code', 'esim_secret_key', 'stripe_secret_key', 'stripe_webhook_secret', 'smtp_password'] as $k) {
                 $v = trim((string) ($_POST[$k] ?? ''));
                 if ($v !== '') {
                     setting_set($k, $v);

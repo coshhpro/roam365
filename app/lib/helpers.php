@@ -178,3 +178,9 @@ function app_store_button(string $class = ''): string
     }
     return '<span class="store-btn is-soon ' . e($class) . '">' . $inner . '<span><small>Coming soon to the</small>App Store</span></span>';
 }
+
+/** The eSIM QR code served from our own domain (better for email reputation than a third-party image host). */
+function qr_src(array $o): string
+{
+    return !empty($o['qr_url']) ? base_url('qr/' . $o['token'] . '.png') : '';
+}

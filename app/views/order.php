@@ -24,7 +24,7 @@
       <div class="card center">
         <h2 class="h3">Scan to install</h2>
         <?php if ($order['qr_url']): ?>
-          <img class="qr" src="<?= e($order['qr_url']) ?>" alt="eSIM QR code" width="240" height="240">
+          <img class="qr" src="<?= e(qr_src($order)) ?>" alt="eSIM QR code" width="240" height="240">
         <?php else: ?>
           <div class="qr qr-demo" aria-label="Demo QR code">QR<br><small>demo</small></div>
         <?php endif; ?>

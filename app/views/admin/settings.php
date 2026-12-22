@@ -14,6 +14,7 @@
 <label>Site address<input name="site_url" value="<?= e(setting('site_url', '')) ?>" placeholder="https://roam365.co.uk"></label>
 <label>Support email<input name="support_email" value="<?= e(setting('support_email')) ?>"></label>
 <label>Emails come from<input name="mail_from" value="<?= e(setting('mail_from')) ?>"></label>
+<label>Email password for <?= e(preg_match('/<([^>]+)>/', (string) setting('mail_from'), $mm) ? $mm[1] : setting('mail_from')) ?> (optional: sends through the mailbox itself, which improves delivery)<input name="smtp_password" type="password" autocomplete="off" placeholder="<?= setting('smtp_password', '') !== '' ? 'Saved. Type to replace.' : 'Not set' ?>"></label>
 <label>App Store link (leave empty until Apple approves the app)<input name="app_store_url" value="<?= e(setting('app_store_url', '')) ?>" placeholder="https://apps.apple.com/gb/app/id6850551896"></label>
 <label>WhatsApp number (international, no +)<input name="whatsapp" value="<?= e(setting('whatsapp')) ?>"></label>
 <label class="check"><input type="checkbox" name="vat_registered" value="1" <?= setting('vat_registered', '0') === '1' ? 'checked' : '' ?>> Hosts365 is VAT-registered (friends and family prices then include VAT, so you still break even)</label>

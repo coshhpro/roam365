@@ -81,7 +81,7 @@ function api_esim(array $o, bool $full = false): array
             'active' => $live['active'], 'expired' => $live['expired']] : null,
     ];
     if ($full && $o['status'] === 'ready') {
-        $d['install'] = ['ios_url' => esim_ios_install_url($o), 'qr_url' => $o['qr_url'] ?: null, 'activation_code' => $o['activation_code'], 'iccid' => $o['iccid']];
+        $d['install'] = ['ios_url' => esim_ios_install_url($o), 'qr_url' => qr_src($o) ?: null, 'activation_code' => $o['activation_code'], 'iccid' => $o['iccid']];
         $block = topup_blocker($o);
         $d['topup'] = ['available' => $block === null, 'reason' => $block,
             'options' => $block ? [] : array_map(fn ($x) => ['package' => $x['code'], 'label' => $x['name'], 'gb' => $x['gb'], 'days' => $x['days'], 'price' => $x['price'], 'price_label' => money($x['price'])], topup_options($o)),
@@ -268,7 +268,7 @@ switch (true) {
         }
         $d = api_esim($o);
         if ($o['status'] === 'ready') {
-            $d['install'] = ['ios_url' => esim_ios_install_url($o), 'qr_url' => $o['qr_url'] ?: null, 'activation_code' => $o['activation_code'], 'iccid' => $o['iccid']];
+            $d['install'] = ['ios_url' => esim_ios_install_url($o), 'qr_url' => qr_src($o) ?: null, 'activation_code' => $o['activation_code'], 'iccid' => $o['iccid']];
         }
         $d['email'] = $o['email'];
         json_out(['order' => $d]);

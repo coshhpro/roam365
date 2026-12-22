@@ -43,7 +43,7 @@ $installed = $live && !in_array($live['status'], ['GOT_RESOURCE', 'RELEASED', ''
           <?php if ($installed): ?><p class="small muted">It's already been installed. An eSIM can usually only be installed once, so only reinstall if you were told to by us.</p><?php endif; ?>
           <?php if ($ios): ?><a class="btn btn-block" href="<?= e($ios) ?>">On this iPhone? Install in one tap</a><p class="small muted">Needs iOS 17.4 or later.</p><?php endif; ?>
           <?php if ($order['qr_url']): ?>
-            <img class="qr" src="<?= e($order['qr_url']) ?>" alt="eSIM QR code" width="220" height="220" loading="lazy">
+            <img class="qr" src="<?= e(qr_src($order)) ?>" alt="eSIM QR code" width="220" height="220" loading="lazy">
           <?php else: ?>
             <div class="qr qr-demo" aria-label="Demo QR code">QR<br><small>demo</small></div>
           <?php endif; ?>

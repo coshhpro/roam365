@@ -213,6 +213,33 @@ switch (true) {
         }
         json_out(['status' => $order['status'], 'label' => order_status_label($order['status']), 'ready' => $order['status'] === 'ready']);
 
+    case (bool) preg_match('#^/qr/([a-f0-9]{32})\.png$#', $path, $m):
+        // The order token is the secret, as for the order page. Cached copy of the supplier's QR image.
+        $o = order_by('token', $m[1]);
+        if (!$o || empty($o['qr_url']) || !preg_match('#^https://#', (string) $o['qr_url'])) {
+            not_found();
+        }
+        $f = STORAGE_DIR . '/cache/qr-' . $o['token'] . '.png';
+        if (!is_file($f)) {
+            $ch = curl_init((string) $o['qr_url']);
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 15]);
+            $png = curl_exec($ch);
+            $type = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+            curl_close($ch);
+            if (!is_string($png) || strncmp($png, "\x89PNG", 4) !== 0) {
+                redirect((string) $o['qr_url']);
+            }
+            if (!is_dir(dirname($f))) {
+                mkdir(dirname($f), 0750, true);
+            }
+            file_put_contents($f, $png);
+        }
+        header('Content-Type: image/png');
+        header('Cache-Control: private, max-age=86400');
+        header('X-Robots-Tag: noindex');
+        readfile($f);
+        exit;
+
     case $path === '/account':
         session_start();
         $email = account_email();

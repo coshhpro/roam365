@@ -29,7 +29,58 @@ function mail_send(string $to, string $subject, string $html, ?string $replyTo =
         file_put_contents(STORAGE_DIR . '/mail.log', "To: $to\nSubject: $subject\n\n$html\n\n-----\n", FILE_APPEND);
         return true;
     }
-    return mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, implode("\r\n", $headers), '-f' . $fromAddr);
+    $subj = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+    if ((string) setting('smtp_password', '') !== '') {
+        // Authenticated SMTP as the mailbox itself: no "sent via" Sender header from the hosting account.
+        $ok = mail_smtp($fromAddr, $to, "To: $to\r\nSubject: $subj\r\n" . implode("\r\n", $headers) . "\r\n\r\n" . $body);
+        if ($ok) {
+            return true;
+        }
+    }
+    return mail($to, $subj, $body, implode("\r\n", $headers), '-f' . $fromAddr);
+}
+
+/** Minimal SMTP client: STARTTLS on the local mail server, AUTH LOGIN as the sending mailbox. */
+function mail_smtp(string $from, string $to, string $data): bool
+{
+    $host = (string) setting('smtp_host', '127.0.0.1');
+    $ctx = stream_context_create(['ssl' => ['verify_peer' => false, 'verify_peer_name' => false, 'allow_self_signed' => true]]);
+    $fp = @stream_socket_client("tcp://$host:587", $errno, $err, 10, STREAM_CLIENT_CONNECT, $ctx);
+    if (!$fp) {
+        error_log("SMTP connect failed: $err");
+        return false;
+    }
+    stream_set_timeout($fp, 15);
+    $read = function () use ($fp): string {
+        $out = '';
+        while (($line = fgets($fp, 1024)) !== false) {
+            $out .= $line;
+            if (strlen($line) < 4 || $line[3] === ' ') {
+                break;
+            }
+        }
+        return $out;
+    };
+    $cmd = function (string $c, string $expect) use ($fp, $read): bool {
+        fwrite($fp, $c . "\r\n");
+        $r = $read();
+        if (strncmp($r, $expect, 3) !== 0) {
+            error_log('SMTP ' . strtok($c, ' ') . ' failed: ' . trim($r));
+            return false;
+        }
+        return true;
+    };
+    $read();
+    $helo = 'roam365.co.uk';
+    $ok = $cmd("EHLO $helo", '250') && $cmd('STARTTLS', '220')
+        && stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT)
+        && $cmd("EHLO $helo", '250') && $cmd('AUTH LOGIN', '334')
+        && $cmd(base64_encode((string) setting('smtp_user', $from)), '334') && $cmd(base64_encode((string) setting('smtp_password')), '235')
+        && $cmd("MAIL FROM:<$from>", '250') && $cmd("RCPT TO:<$to>", '250') && $cmd('DATA', '354')
+        && $cmd(preg_replace('/^\./m', '..', rtrim($data)) . "\r\n.", '250');
+    @fwrite($fp, "QUIT\r\n");
+    fclose($fp);
+    return $ok;
 }
 
 function mail_layout(string $title, string $body): string
@@ -55,8 +106,9 @@ HTML;
 function mail_esim_ready(array $o): bool
 {
     $orderUrl = base_url('order/' . $o['token']);
-    $qr = $o['qr_url'] ? '<p style="text-align:center;margin:18px 0"><img src="' . e($o['qr_url']) . '" width="220" height="220" alt="eSIM QR code" style="border:1px solid #E2E8F0;border-radius:12px;padding:10px"></p>' : '';
-    $iosLink = $o['short_url'] ? '<p style="margin:0 0 16px"><a href="' . e($o['short_url']) . '" style="display:inline-block;background:#0EA5A4;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px">Install on this iPhone</a></p>' : '';
+    $qr = $o['qr_url'] ? '<p style="text-align:center;margin:18px 0"><img src="' . e(qr_src($o)) . '" width="220" height="220" alt="eSIM QR code" style="border:1px solid #E2E8F0;border-radius:12px;padding:10px"></p>' : '';
+    $ios = esim_ios_install_url($o);
+    $iosLink = $ios ? '<p style="margin:0 0 16px"><a href="' . e($ios) . '" style="display:inline-block;background:#0EA5A4;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px">Install on this iPhone</a></p>' : '';
     $body = '<p style="line-height:1.6;margin:0 0 12px">Thanks for your order. Your <strong>' . e($o['plan_name']) . '</strong> eSIM is ready.</p>'
         . '<p style="line-height:1.6;margin:0 0 12px"><strong>Install it now, while you\'re on Wi-Fi at home.</strong> Your plan only starts when you arrive and connect to a network there.</p>'
         . $iosLink . $qr
