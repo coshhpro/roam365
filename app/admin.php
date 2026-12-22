@@ -276,6 +276,30 @@ switch ($sub) {
         admin_render('settings', ['title' => 'Settings']);
         break;
 
+    case '/topup-check':
+        // Read-only: asks eSIM Access which plans and sold eSIMs can be topped up. Nothing is bought.
+        header('Content-Type: application/json');
+        $out = ['plans_flagged_topup' => (int) db()->query('SELECT COUNT(*) FROM plans WHERE topup = 1')->fetchColumn(),
+                'plans_total' => (int) db()->query('SELECT COUNT(*) FROM plans')->fetchColumn()];
+        $pk = esim_packages();
+        if (is_array($pk)) {
+            $t = [];
+            foreach ($pk as $p) {
+                $k = ((int) ($p['dataType'] ?? 1) === 2 ? 'daypass' : 'data') . '_type' . ($p['supportTopUpType'] ?? 'none');
+                $t[$k] = ($t[$k] ?? 0) + 1;
+            }
+            $out['wholesale_packages_by_topup_type'] = $t;
+        }
+        $rows = db()->query("SELECT ref, plan_name, iccid, esim_tran_no FROM orders WHERE iccid IS NOT NULL AND iccid != '' ORDER BY id DESC LIMIT 3")->fetchAll();
+        foreach ($rows as $r) {
+            $res = esim_call('/package/list', ['locationCode' => '', 'type' => 'TOPUP', 'slug' => '', 'packageCode' => '', 'iccid' => $r['iccid']]);
+            $list = array_map(fn($p) => ($p['name'] ?? '') . ' | $' . round(($p['price'] ?? 0) / 10000, 2) . ' | ' . ($p['slug'] ?? ''), $res['obj']['packageList'] ?? []);
+            $out['sold_esims'][] = ['ref' => $r['ref'], 'plan' => $r['plan_name'], 'ok' => esim_ok($res), 'error' => esim_ok($res) ? null : esim_err($res),
+                'topups_available' => count($list), 'examples' => array_slice($list, 0, 6)];
+        }
+        echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        exit;
+
     case '/backup':
         $files = glob(STORAGE_DIR . '/backups/roam365-*.sqlite') ?: [];
         rsort($files);
