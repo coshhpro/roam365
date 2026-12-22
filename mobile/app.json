@@ -53,6 +53,14 @@
           "merchantIdentifier": "merchant.merchant.uk.co.roam365.app",
           "enableGooglePay": false
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
+        }
       ]
     ],
     "scheme": "roam365",
