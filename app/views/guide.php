@@ -9,14 +9,14 @@ $networks = array_values(array_unique(array_filter(array_map('trim', explode(','
     <p class="eyebrow"><a href="/guides">Guides</a> › <?= e($g['name']) ?></p>
     <h1><?= e($g['title']) ?></h1>
     <p class="lead"><?= e($g['intro']) ?></p>
-    <a class="btn" href="/esim/<?= e($loc['slug']) ?>">See <?= e($g['name']) ?> plans<?= $from !== null ? ' from ' . money($from) : '' ?></a>
+    <a class="btn" href="/esim/<?= e($loc['slug']) ?>">See <?= e($g['plan_name'] ?? $g['name']) ?> plans<?= $from !== null ? ' from ' . money($from) : '' ?></a>
   </div>
 </section>
 
 <section class="section">
   <div class="wrap guide-grid">
     <article class="guide-body">
-      <h2>What a <?= e($g['name']) ?> eSIM costs</h2>
+      <h2><?php $pn = $g['plan_name'] ?? $g['name']; ?>What <?= preg_match('/^[AEIOU]/i', $pn) ? 'an' : 'a' ?> <?= e($pn) ?> eSIM costs</h2>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Plan</th><th>Valid for</th><th>Price</th></tr></thead>
         <tbody>
@@ -47,7 +47,7 @@ $networks = array_values(array_unique(array_filter(array_map('trim', explode(','
 
       <h2>How to set it up</h2>
       <ol class="steps-plain">
-        <li>Buy your <?= e($g['name']) ?> plan. The QR code arrives by email in seconds.</li>
+        <li>Buy your <?= e($g['plan_name'] ?? $g['name']) ?> plan. The QR code arrives by email in seconds.</li>
         <li>At home, on Wi-Fi, scan the QR code (Settings › Mobile Data › Add eSIM on iPhone; Settings › Connections › SIM manager on Samsung).</li>
         <li>When you land, set the eSIM as your mobile data line and turn on data roaming <strong>for the eSIM only</strong>.</li>
         <li>Keep your UK SIM on for calls and texts, with its data roaming switched off.</li>
@@ -59,7 +59,7 @@ $networks = array_values(array_unique(array_filter(array_map('trim', explode(','
     </article>
     <aside class="guide-side">
       <div class="card sticky-card">
-        <h3><?= e($g['name']) ?> eSIM</h3>
+        <h3><?= e($g['plan_name'] ?? $g['name']) ?> eSIM</h3>
         <?php if ($from !== null): ?><p class="ptype-price">from <b><?= money($from) ?></b></p><?php endif; ?>
         <?php if ($unlimited): ?><p class="small">Unlimited from <?= money(min($unlimited['options'])) ?></p><?php endif; ?>
         <ul class="ticks small"><li>QR code by email in seconds</li><li>Keep your UK number</li><li>UK support on WhatsApp</li></ul>
