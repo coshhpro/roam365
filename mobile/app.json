@@ -9,7 +9,6 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "uk.co.roam365.app",
-      "buildNumber": "1",
       "config": {
         "usesNonExemptEncryption": false
       },
