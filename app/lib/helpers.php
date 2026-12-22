@@ -184,3 +184,9 @@ function qr_src(array $o): string
 {
     return !empty($o['qr_url']) ? base_url('qr/' . $o['token'] . '.png') : '';
 }
+
+/** 1.2 when Hosts365 is VAT-registered (prices include 20% VAT), otherwise 1.0 (no VAT in the price). */
+function vat_divisor(): float
+{
+    return setting('vat_registered', '0') === '1' ? 1.2 : 1.0;
+}

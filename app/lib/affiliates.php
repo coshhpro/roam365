@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * Affiliate programme.
  * Tier is set by the number of qualifying sales in a calendar month and applies to every sale that month.
- * Commission is a % of the net sale (excluding VAT), capped at half of our gross profit on that order
+ * Commission is a % of the net sale (excluding VAT, if registered), capped at half of our gross profit on that order
  * so low-margin plans never cost us money.
  */
 const AFF_TIERS = [
@@ -86,7 +86,7 @@ function aff_for_order(string $email): ?int
 function aff_order_profit(array $o): float
 {
     $sale = $o['amount_pence'] / 100;
-    $net = $sale / 1.2;
+    $net = $sale / vat_divisor();
     $cost = (float) $o['cost_usd'] * (float) setting('usd_to_gbp', '0.80');
     $fee = $sale * 0.015 + 0.20;
     return $net - $cost - $fee;
@@ -112,7 +112,7 @@ function aff_statement(array $a): array
         $tier = aff_tier_for(count($orders));
         $total = 0.0;
         foreach ($orders as &$o) {
-            $byRate = round(($o['amount_pence'] / 100 / 1.2) * $tier['rate'] / 100, 2);
+            $byRate = round(($o['amount_pence'] / 100 / vat_divisor()) * $tier['rate'] / 100, 2);
             $cap = max(0, round(aff_order_profit($o) / 2, 2));
             $o['commission'] = min($byRate, $cap);
             $o['payable'] = $o['created_at'] <= $holdCut;

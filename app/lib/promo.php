@@ -49,7 +49,7 @@ function promo_price(float $price, float $costGbp, ?array $promo): float
     if (!$promo) {
         return $price;
     }
-    $vat = setting('vat_registered', '0') === '1' ? 1.2 : 1.0;
+    $vat = vat_divisor();
     $breakEven = ($costGbp * $vat + 0.20) / 0.985; // wholesale (+VAT if registered) + Stripe fee
     if ($promo['kind'] === 'percent') {
         $p = $price * (1 - (float) $promo['value'] / 100);
