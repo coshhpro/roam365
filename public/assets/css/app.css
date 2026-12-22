@@ -378,3 +378,10 @@ code{background:#EEF2F6;border-radius:6px;padding:.1rem .35rem;font-size:.85em;w
 .topup-history{padding-left:1.1rem;line-height:1.8}
 @media(max-width:560px){.esim-row{flex-wrap:wrap}.esim-side{justify-items:start;text-align:left;width:100%;grid-auto-flow:column;justify-content:start;align-items:center}.esim-go{display:none}}
 .account-cta{margin-top:1rem;background:#F0FDFA;border-color:#99F6E4}
+
+/* app */
+.app-media img{width:100%;height:auto;display:block}
+.store-btn{display:inline-flex;align-items:center;gap:.6rem;background:var(--ink);color:#fff;border-radius:12px;padding:.6rem 1.1rem;text-decoration:none;line-height:1.1;margin-top:.6rem}
+.store-btn small{display:block;font-size:.72rem;opacity:.8;font-weight:500}.store-btn span{font-weight:700;font-size:1.05rem}
+.store-btn.is-soon{background:#334155;cursor:default}.store-btn:not(.is-soon):hover{background:var(--ink2)}
+.footer-app{margin-top:.8rem}

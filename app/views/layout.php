@@ -53,6 +53,8 @@ $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
       <a class="logo logo-light" href="/">roam<span>365</span></a>
       <p class="muted">Travel data for 200+ destinations, delivered in seconds. Run from County Durham, UK.</p>
       <p class="muted small">Roam365 is a service of <a href="https://hosts365.co.uk">Hosts365 Web Services Limited</a>. Company no. 13180746.</p>
+      <div class="footer-app"><?= app_store_button() ?></div>
+      <p class="muted small">Built and run by <a href="https://hosts365.co.uk/work/roam365/">Hosts365</a>.</p>
     </div>
     <div>
       <h3>Popular</h3>

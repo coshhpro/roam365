@@ -116,6 +116,24 @@ $dataFrom = $popular ? min(array_column($popular, 'from')) : 2.99;
   </div>
 </section>
 
+<section class="section app-sec" id="app">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">The Roam365 app</p>
+      <h2>Your eSIMs in your pocket</h2>
+      <p class="lead">Buy an eSIM in a few taps with Apple Pay, install it straight onto your iPhone, see how much data you've got left and top up in seconds.</p>
+      <ul class="ticks">
+        <li>Apple Pay with Face ID, no forms to fill in</li>
+        <li>One-tap install on iPhone, no QR code to scan</li>
+        <li>Live data balance and top-ups on the same eSIM</li>
+        <li>Sign in with a code by email, no password to remember</li>
+      </ul>
+      <?= app_store_button() ?>
+    </div>
+    <div class="app-media"><img src="<?= asset('img/app-phones.webp') ?>" alt="The Roam365 iPhone app: destination search, Unlimited plans for Spain and topping up an eSIM" width="1600" height="1090" loading="lazy"></div>
+  </div>
+</section>
+
 <section class="section alt">
   <div class="wrap faq-wrap">
     <h2>Questions</h2>

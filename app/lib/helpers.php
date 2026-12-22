@@ -167,3 +167,14 @@ function pay_badges(string $class = ''): string
     }
     return $out . '</span></div>';
 }
+
+/** "Download on the App Store" button once the app is live (Admin › Settings), otherwise "coming soon". */
+function app_store_button(string $class = ''): string
+{
+    $url = (string) setting('app_store_url', '');
+    $inner = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5H7zm5 14.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>';
+    if ($url !== '') {
+        return '<a class="store-btn ' . e($class) . '" href="' . e($url) . '" rel="noopener">' . $inner . '<span><small>Download on the</small>App Store</span></a>';
+    }
+    return '<span class="store-btn is-soon ' . e($class) . '">' . $inner . '<span><small>Coming soon to the</small>App Store</span></span>';
+}

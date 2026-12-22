@@ -246,7 +246,7 @@ switch ($sub) {
 
     case '/settings':
         if ($method === 'POST') {
-            foreach (['site_url', 'support_email', 'whatsapp', 'mail_from', 'stripe_publishable_key'] as $k) {
+            foreach (['site_url', 'support_email', 'whatsapp', 'mail_from', 'stripe_publishable_key', 'app_store_url'] as $k) {
                 setting_set($k, trim((string) ($_POST[$k] ?? '')));
             }
             // Secrets: only replace when a new value is typed.
