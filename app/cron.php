@@ -9,6 +9,9 @@ putenv('ROAM_PUBLIC=' . dirname(__DIR__, 2) . '/public_html');
 require __DIR__ . '/bootstrap.php';
 $n = orders_retry_pending();
 topups_retry_pending();
+// Privacy: sign-in codes (and their IP addresses) are kept no longer than 24 hours.
+db()->prepare('DELETE FROM login_codes WHERE created_at < ?')->execute([time() - 86400]);
+db()->prepare('DELETE FROM login_attempts WHERE at < ?')->execute([time() - 86400]);
 $msg = date('c') . " checked $n";
 if ((string) setting('last_sync', '') < date('Y-m-d H:i:s', time() - 86400) || !db()->query('SELECT COUNT(*) FROM plans WHERE daily = 1')->fetchColumn()) {
     $msg .= ' | ' . catalog_sync();
