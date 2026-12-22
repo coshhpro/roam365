@@ -30,6 +30,20 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('X-Frame-Options: SAMEORIGIN');
 
+if (str_starts_with($path, '/api/v1')) {
+    require APP_DIR . '/api.php';
+    exit;
+}
+
+// After paying in the app, Stripe comes back here and we hand over to the app.
+if ($path === '/app/return') {
+    $to = (string) ($_GET['to'] ?? '');
+    $to = preg_match('#^(order|topup)/[a-f0-9]{32}$|^cancelled$#', $to) ? $to : 'home';
+    header('Location: roam365://' . $to, true, 302);
+    echo '<!doctype html><meta name="viewport" content="width=device-width"><p style="font-family:sans-serif;padding:2rem">Payment done. <a href="roam365://' . e($to) . '">Return to the Roam365 app</a>.</p>';
+    exit;
+}
+
 if (str_starts_with($path, '/admin')) {
     session_start();
     require APP_DIR . '/admin.php';
@@ -148,41 +162,24 @@ switch (true) {
         session_start();
         csrf_check();
         [$code, $days] = array_pad(explode(':', (string) ($_POST['plan'] ?? ''), 2), 2, '0');
-        $days = (int) $days;
         $plan = plan_get($code);
-        $email = trim((string) ($_POST['email'] ?? ''));
-        if (!$plan || $plan['hidden'] || !filter_var($email, FILTER_VALIDATE_EMAIL) || empty($_POST['compatible'])) {
+        $r = checkout_start($plan, (int) $days, trim((string) ($_POST['email'] ?? '')), !empty($_POST['compatible']), promo_current());
+        if (isset($r['redirect'])) {
+            redirect($r['redirect']);
+        }
+        if (isset($r['url'])) {
+            redirect($r['url'], 303);
+        }
+        if (($r['error'] ?? '') === 'invalid') {
             redirect('/esim/' . ($plan['location_slug'] ?? '') . '?error=1');
         }
-        if ((int) $plan['daily'] !== ($days > 0 ? 1 : 0)) {
-            redirect('/esim/' . $plan['location_slug'] . '?error=1');
-        }
-        $price = $days > 0 ? unlimited_price($plan, $days) : plan_price($plan);
-        if ($price === null) {
+        if (($r['error'] ?? '') === 'not_found') {
             not_found();
         }
-        $promo = promo_current();
-        $fx = (float) setting('usd_to_gbp', '0.80');
-        $price = promo_price($price, (float) $plan['cost_usd'] * max(1, $days) * $fx, $promo);
-        if (demo_mode() && preg_match('/^(sk|rk)_live_/', (string) setting('stripe_secret_key', ''))) {
-            // Safety: never take real money while real eSIMs are switched off.
-            render('message', ['title' => 'Opening soon', 'heading' => 'We\'re opening very soon', 'text' => 'Roam365 isn\'t taking orders just yet. Please check back shortly, or WhatsApp us and we\'ll let you know when we\'re live.']);
-            break;
-        }
-        $order = order_create($plan, $price, $email, $days, $promo['code'] ?? null);
-        if (demo_mode() && setting('stripe_secret_key', '') === '') {
-            // Demo: skip payment so the whole flow can be tried end to end.
-            order_mark_paid($order, ['id' => 'demo', 'customer_details' => ['email' => $email]]);
-            redirect('/order/' . $order['token'] . '?paid=1');
-        }
-        $s = stripe_checkout($order, $email);
-        if (empty($s['url'])) {
-            log_event((int) $order['id'], 'stripe_error', $s['error']['message'] ?? 'Checkout failed');
-            render('message', ['title' => 'Payment unavailable', 'heading' => 'Sorry, payment isn\'t available right now', 'text' => 'Please try again in a few minutes, or contact us and we\'ll sort it out.']);
-            break;
-        }
-        order_update((int) $order['id'], ['stripe_session' => $s['id']]);
-        redirect($s['url'], 303);
+        render('message', $r['error'] === 'closed'
+            ? ['title' => 'Opening soon', 'heading' => 'We\'re opening very soon', 'text' => 'Roam365 isn\'t taking orders just yet. Please check back shortly, or WhatsApp us and we\'ll let you know when we\'re live.']
+            : ['title' => 'Payment unavailable', 'heading' => 'Sorry, payment isn\'t available right now', 'text' => 'Please try again in a few minutes, or contact us and we\'ll sort it out.']);
+        break;
 
     case (bool) preg_match('#^/order/([a-f0-9]{32})$#', $path, $m):
         $order = order_by('token', $m[1]);

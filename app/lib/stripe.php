@@ -22,14 +22,14 @@ function stripe_call(string $method, string $path, array $params = []): array
     ], $body);
 }
 
-function stripe_checkout(array $order, string $email): array
+function stripe_checkout(array $order, string $email, bool $app = false): array
 {
     return stripe_call('POST', '/checkout/sessions', [
         'mode' => 'payment',
         'customer_email' => $email ?: null,
         'client_reference_id' => $order['token'],
-        'success_url' => base_url('order/' . $order['token'] . '?paid=1'),
-        'cancel_url' => base_url('esim/' . ($order['location_slug'] ?? '') . '?cancelled=1'),
+        'success_url' => $app ? base_url('app/return?to=' . rawurlencode('order/' . $order['token'])) : base_url('order/' . $order['token'] . '?paid=1'),
+        'cancel_url' => $app ? base_url('app/return?to=cancelled') : base_url('esim/' . ($order['location_slug'] ?? '') . '?cancelled=1'),
         'line_items' => [[
             'quantity' => 1,
             'price_data' => [
@@ -50,14 +50,14 @@ function stripe_checkout(array $order, string $email): array
     ]);
 }
 
-function stripe_checkout_topup(array $t, array $o): array
+function stripe_checkout_topup(array $t, array $o, bool $app = false): array
 {
     return stripe_call('POST', '/checkout/sessions', [
         'mode' => 'payment',
         'customer_email' => $o['email'] ?: null,
         'client_reference_id' => 'topup:' . $t['token'],
-        'success_url' => base_url('account/esim/' . $o['token'] . '?topup=' . $t['token']),
-        'cancel_url' => base_url('account/esim/' . $o['token'] . '?cancelled=1'),
+        'success_url' => $app ? base_url('app/return?to=' . rawurlencode('topup/' . $t['token'])) : base_url('account/esim/' . $o['token'] . '?topup=' . $t['token']),
+        'cancel_url' => $app ? base_url('app/return?to=cancelled') : base_url('account/esim/' . $o['token'] . '?cancelled=1'),
         'line_items' => [[
             'quantity' => 1,
             'price_data' => [

@@ -10,6 +10,30 @@ declare(strict_types=1);
 const TOPUP_MAX = 9;                 // eSIM Access allows 9 top-ups per eSIM
 const LOGIN_CODE_MINUTES = 15;
 
+/** Small file cache in storage/cache (shared by the website and the app API). */
+function cache_get(string $key, int $maxAge)
+{
+    $f = STORAGE_DIR . '/cache/' . preg_replace('/[^a-z0-9_]/i', '', $key) . '.json';
+    if (is_file($f) && filemtime($f) > time() - $maxAge) {
+        return json_decode((string) file_get_contents($f), true);
+    }
+    return null;
+}
+
+function cache_set(string $key, $value): void
+{
+    $dir = STORAGE_DIR . '/cache';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0750, true);
+    }
+    file_put_contents($dir . '/' . preg_replace('/[^a-z0-9_]/i', '', $key) . '.json', json_encode($value), LOCK_EX);
+}
+
+function cache_forget(string $key): void
+{
+    @unlink(STORAGE_DIR . '/cache/' . preg_replace('/[^a-z0-9_]/i', '', $key) . '.json');
+}
+
 function app_secret(): string
 {
     $s = (string) setting('app_secret', '');
@@ -52,8 +76,21 @@ function account_send_code(string $email): ?string
     return null;
 }
 
-/** Returns null on success (and signs the customer in), or a message. */
+/** Returns null on success (and signs the customer in on the website), or a message. */
 function account_verify_code(string $email, string $code): ?string
+{
+    $err = account_check_code($email, $code);
+    if ($err) {
+        return $err;
+    }
+    session_regenerate_id(true);
+    $_SESSION['customer'] = strtolower(trim($email));
+    $_SESSION['customer_at'] = time();
+    return null;
+}
+
+/** Checks a code (used by the website and the app). Returns null if it's right, or a message. */
+function account_check_code(string $email, string $code): ?string
 {
     $email = strtolower(trim($email));
     $code = preg_replace('/\D/', '', $code);
@@ -70,9 +107,6 @@ function account_verify_code(string $email, string $code): ?string
     db()->prepare('UPDATE login_codes SET used = 1 WHERE email = ?')->execute([$email]);
     db()->prepare('INSERT INTO customers(email, created_at, last_login_at) VALUES(?,?,?) ON CONFLICT(email) DO UPDATE SET last_login_at = excluded.last_login_at')
         ->execute([$email, now(), now()]);
-    session_regenerate_id(true);
-    $_SESSION['customer'] = $email;
-    $_SESSION['customer_at'] = time();
     return null;
 }
 
@@ -130,8 +164,8 @@ function esim_live(array $o): ?array
     if (isset($mem[$key])) {
         return $mem[$key];
     }
-    if (isset($_SESSION[$key]) && $_SESSION[$key]['at'] > time() - 300) {
-        return $mem[$key] = $_SESSION[$key]['d'];
+    if (($c = cache_get($key, 300)) !== null) {
+        return $mem[$key] = $c;
     }
     if (demo_mode()) {
         $e = ['esimStatus' => $o['esim_status'] ?: 'GOT_RESOURCE', 'totalVolume' => (int) (1073741824 * 3), 'orderUsage' => 0, 'expiredTime' => ''];
@@ -160,7 +194,7 @@ function esim_live(array $o): ?array
         'expired' => (bool) $expired,
         'used_up' => $st === 'USED_UP' || ($total > 0 && $used >= $total),
     ];
-    $_SESSION[$key] = ['at' => time(), 'd' => $d];
+    cache_set($key, $d);
     return $mem[$key] = $d;
 }
 
@@ -230,9 +264,8 @@ function topup_options(array $o): array
             $pk[] = ['packageCode' => 'TOPUP_' . $p['package_code'], 'name' => $p['name'], 'volume' => $p['gb'] * 1073741824, 'duration' => $p['days'], 'price' => (int) round($p['cost_usd'] * 10000)];
         }
     } else {
-        $key = 'topup_opts_' . $o['id'];
-        if (isset($_SESSION[$key]) && $_SESSION[$key]['at'] > time() - 600) {
-            return $_SESSION[$key]['d'];
+        if (($c = cache_get('topup_opts_' . $o['id'], 600)) !== null) {
+            return $c;
         }
         $res = esim_call('/package/list', ['locationCode' => '', 'type' => 'TOPUP', 'slug' => '', 'packageCode' => '', 'iccid' => (string) $o['iccid']]);
         if (!esim_ok($res)) {
@@ -259,7 +292,7 @@ function topup_options(array $o): array
     }
     usort($best, fn ($a, $b) => [$a['gb'], $a['days']] <=> [$b['gb'], $b['days']]);
     if (!demo_mode()) {
-        $_SESSION['topup_opts_' . $o['id']] = ['at' => time(), 'd' => $best];
+        cache_set('topup_opts_' . $o['id'], $best);
     }
     return $best;
 }
@@ -338,7 +371,8 @@ function topup_fulfil(array $t): bool
         return false;
     }
     topup_update((int) $t['id'], ['status' => 'done', 'last_error' => null]);
-    unset($_SESSION['esim_live_' . $o['id']], $_SESSION['topup_opts_' . $o['id']]);
+    cache_forget('esim_live_' . $o['id']);
+    cache_forget('topup_opts_' . $o['id']);
     log_event((int) $o['id'], 'topup_done', 'Top-up added: ' . $t['name']);
     $body = '<p style="line-height:1.6;margin:0 0 12px">We\'ve added <strong>' . e($t['name']) . '</strong> to your ' . e($o['plan_name']) . ' eSIM. There\'s nothing to install: it\'s already on the eSIM in your phone.</p>'
         . '<p style="margin:16px 0"><a href="' . e(base_url('account/esim/' . $o['token'])) . '" style="display:inline-block;background:#0EA5A4;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px">See your data balance</a></p>'

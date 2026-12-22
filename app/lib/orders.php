@@ -213,3 +213,38 @@ function order_status_label(string $s): string
         'cancelled' => 'Cancelled',
     ][$s] ?? $s;
 }
+
+/**
+ * Start a checkout (website or app). Returns ['url'=>Stripe URL,'order'=>...], ['redirect'=>local URL,'order'=>...] (demo)
+ * or ['error'=>'invalid'|'not_found'|'closed'|'payment'].
+ */
+function checkout_start(?array $plan, int $days, string $email, bool $compatible, ?array $promo, bool $app = false): array
+{
+    if (!$plan || $plan['hidden'] || !filter_var($email, FILTER_VALIDATE_EMAIL) || !$compatible) {
+        return ['error' => 'invalid'];
+    }
+    if ((int) $plan['daily'] !== ($days > 0 ? 1 : 0)) {
+        return ['error' => 'invalid'];
+    }
+    $price = $days > 0 ? unlimited_price($plan, $days) : plan_price($plan);
+    if ($price === null) {
+        return ['error' => 'not_found'];
+    }
+    $fx = (float) setting('usd_to_gbp', '0.80');
+    $price = promo_price($price, (float) $plan['cost_usd'] * max(1, $days) * $fx, $promo);
+    if (demo_mode() && preg_match('/^(sk|rk)_live_/', (string) setting('stripe_secret_key', ''))) {
+        return ['error' => 'closed']; // never take real money while real eSIMs are switched off
+    }
+    $order = order_create($plan, $price, $email, $days, $promo['code'] ?? null);
+    if (demo_mode() && setting('stripe_secret_key', '') === '') {
+        order_mark_paid($order, ['id' => 'demo', 'customer_details' => ['email' => $email]]);
+        return ['redirect' => $app ? base_url('app/return?to=' . rawurlencode('order/' . $order['token'])) : '/order/' . $order['token'] . '?paid=1', 'order' => $order];
+    }
+    $s = stripe_checkout($order, $email, $app);
+    if (empty($s['url'])) {
+        log_event((int) $order['id'], 'stripe_error', $s['error']['message'] ?? 'Checkout failed');
+        return ['error' => 'payment'];
+    }
+    order_update((int) $order['id'], ['stripe_session' => $s['id']]);
+    return ['url' => $s['url'], 'order' => $order];
+}

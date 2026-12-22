@@ -187,6 +187,14 @@ CREATE TABLE IF NOT EXISTS topups (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS topups_order ON topups(order_id);
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token_hash TEXT NOT NULL UNIQUE,
+  email TEXT NOT NULL COLLATE NOCASE,
+  device TEXT,
+  created_at TEXT NOT NULL,
+  last_used_at TEXT
+);
 CREATE INDEX IF NOT EXISTS orders_email ON orders(email COLLATE NOCASE);
 SQL3);
     // Facebook group partner codes: 10% off, one per group so sales can be tracked.

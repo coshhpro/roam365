@@ -1,5 +1,8 @@
 Options -Indexes
 RewriteEngine On
+# Pass the app's sign-in token through to PHP
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 # Force HTTPS and the bare domain
 RewriteCond %{HTTPS} off [OR]
 RewriteCond %{HTTP_HOST} ^www\. [NC]
