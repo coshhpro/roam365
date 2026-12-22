@@ -29,7 +29,7 @@
           <div class="qr qr-demo" aria-label="Demo QR code">QR<br><small>demo</small></div>
         <?php endif; ?>
         <p class="small muted">Scan from another screen, on Wi-Fi.</p>
-        <?php if ($order['short_url']): ?><a class="btn btn-block" href="<?= e($order['short_url']) ?>">On this iPhone? Install directly</a><?php endif; ?>
+        <?php if ($ios = esim_ios_install_url($order)): ?><a class="btn btn-block" href="<?= e($ios) ?>">On this iPhone? Install directly</a><?php endif; ?>
       </div>
       <div class="card">
         <h2 class="h3">Install in a minute</h2>
@@ -54,6 +54,7 @@
         <p class="small muted">ICCID <?= e($order['iccid']) ?> · Each eSIM can only be installed once. Don't delete it until your trip is over.</p>
       </div>
     </div>
+    <div class="card account-cta"><strong>Your eSIM is saved in My eSIMs.</strong> Sign in any time with <?= e($order['email']) ?> to get this QR code again, check your data and top up. <a href="/account">Go to My eSIMs</a></div>
     <div class="card vpn-card">
       <strong>Staying somewhere with public Wi-Fi?</strong> Keep your logins private with a <a href="https://hosts365.co.uk/our-plans/">Hosts365 VPN</a>.
     </div>

@@ -40,6 +40,7 @@ $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
       <a href="/help"<?= $path === '/help' ? ' aria-current="page"' : '' ?>>Help</a>
       <a href="/affiliates"<?= $path === '/affiliates' ? ' aria-current="page"' : '' ?>>Affiliates</a>
     </nav>
+    <a class="hdr-account" href="/account"<?= str_starts_with($path, '/account') ? ' aria-current="page"' : '' ?>>My eSIMs</a>
     <a class="btn btn-sm" href="/destinations">Get an eSIM</a>
   </div>
 </header>
@@ -59,7 +60,7 @@ $path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
     </div>
     <div>
       <h3>Help</h3>
-      <a href="/how-it-works">How it works</a><a href="/compatible-phones">Compatible phones</a><a href="/help">Installation guide</a><a href="/guides">Travel guides</a><a href="/affiliates">Affiliates: earn up to 25%</a><a href="mailto:<?= e(setting('support_email')) ?>">Email us</a><a href="https://wa.me/<?= e(setting('whatsapp')) ?>">WhatsApp: <?= e(preg_replace('/^44(\d{4})(\d{6})$/', '0$1 $2', (string) setting('whatsapp'))) ?></a>
+      <a href="/account">My eSIMs</a><a href="/how-it-works">How it works</a><a href="/compatible-phones">Compatible phones</a><a href="/help">Installation guide</a><a href="/guides">Travel guides</a><a href="/affiliates">Affiliates: earn up to 25%</a><a href="mailto:<?= e(setting('support_email')) ?>">Email us</a><a href="https://wa.me/<?= e(setting('whatsapp')) ?>">WhatsApp: <?= e(preg_replace('/^44(\d{4})(\d{6})$/', '0$1 $2', (string) setting('whatsapp'))) ?></a>
     </div>
     <div>
       <h3>Stay safe abroad</h3>

@@ -20,5 +20,15 @@
 <?php if ($o['status'] === 'ready'): ?><button class="btn btn-sm btn-ghost" name="action" value="resend">Resend eSIM email</button><?php endif; ?>
 <?php if (!in_array($o['status'], ['refunded', 'pending_payment'], true)): ?><button class="btn btn-sm btn-danger" name="action" value="refund" onclick="return confirm('Refund the customer in full and cancel the eSIM (if not installed)?')">Refund + cancel eSIM</button><?php endif; ?>
 </form></div>
+<?php if (!empty($topups)): ?>
+<div class="card"><h2 class="h3">Top-ups</h2><table class="table"><thead><tr><th>Ref</th><th>Top-up</th><th>Price</th><th>Status</th><th></th></tr></thead><tbody>
+<?php foreach ($topups as $t): ?>
+<tr><td><?= e((string) $t['ref']) ?></td><td><?= e($t['name']) ?></td><td><?= money($t['amount_pence'] / 100) ?></td><td><?= e($t['status']) ?><?php if ($t['last_error']): ?><br><span class="small muted"><?= e($t['last_error']) ?></span><?php endif; ?></td>
+<td><?php foreach (($t['status'] === 'failed' ? ['topup_retry' => 'Retry', 'topup_done' => 'Mark added', 'topup_refund' => 'Refund'] : ($t['status'] === 'done' && $t['stripe_payment_intent'] ? ['topup_refund' => 'Refund'] : [])) as $a => $l): ?>
+<form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="<?= $a ?>"><input type="hidden" name="topup" value="<?= (int) $t['id'] ?>"><button class="btn btn-sm btn-ghost" type="submit"<?= $a === 'topup_refund' ? ' onclick="return confirm(\'Refund this top-up to the customer?\')"' : '' ?>><?= $l ?></button></form>
+<?php endforeach; ?></td></tr>
+<?php endforeach; ?>
+</tbody></table></div>
+<?php endif; ?>
 <div class="card"><h2 class="h3">Activity</h2><ul class="events"><?php foreach ($events as $ev): ?><li><span class="muted small"><?= e(date('j M H:i:s', strtotime($ev['created_at']))) ?></span> <strong><?= e($ev['kind']) ?></strong> <?= e($ev['message']) ?></li><?php endforeach; ?></ul></div>
 </div>

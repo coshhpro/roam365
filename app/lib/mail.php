@@ -65,6 +65,7 @@ function mail_esim_ready(array $o): bool
         . '<p style="font-family:monospace;background:#F1F5F9;border-radius:8px;padding:10px;word-break:break-all;font-size:13px">' . e($o['activation_code']) . '</p>'
         . '<p style="line-height:1.6;margin:16px 0 0"><strong>When you land:</strong> turn on the eSIM and <strong>Data Roaming</strong> for it, and choose it for mobile data.</p>'
         . '<p style="margin:20px 0 0"><a href="' . e($orderUrl) . '" style="color:#0E7C7B;font-weight:bold">View your eSIM and step-by-step guide →</a></p>'
+        . '<p style="line-height:1.6;margin:12px 0 0">Your eSIM is also saved in <a href="' . e(base_url('account')) . '" style="color:#0E7C7B;font-weight:bold">My eSIMs</a>. Sign in with this email address any time to get your QR code again, check your data and top up.</p>'
         . '<p style="color:#64748B;font-size:13px;margin:16px 0 0">Order ' . e($o['ref']) . ' · ' . money($o['amount_pence'] / 100) . ' · ICCID ' . e($o['iccid']) . '</p>';
     return mail_send((string) $o['email'], 'Your ' . $o['plan_name'] . ' eSIM is ready', mail_layout('Your eSIM is ready to install', $body));
 }

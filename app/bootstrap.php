@@ -27,3 +27,4 @@ require APP_DIR . '/lib/orders.php';
 require APP_DIR . '/lib/mail.php';
 require APP_DIR . '/lib/affiliates.php';
 require APP_DIR . '/lib/promo.php';
+require APP_DIR . '/lib/account.php';

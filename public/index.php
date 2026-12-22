@@ -216,6 +216,116 @@ switch (true) {
         }
         json_out(['status' => $order['status'], 'label' => order_status_label($order['status']), 'ready' => $order['status'] === 'ready']);
 
+    case $path === '/account':
+        session_start();
+        $email = account_email();
+        if ($email) {
+            render('account', ['title' => 'My eSIMs', 'noindex' => true, 'email' => $email, 'orders' => account_orders($email)]);
+            break;
+        }
+        $err = null;
+        $step = 'email';
+        $pending = (string) ($_SESSION['login_email'] ?? '');
+        if ($method === 'POST') {
+            csrf_check();
+            $act = (string) ($_POST['action'] ?? '');
+            if ($act === 'send') {
+                $e = strtolower(trim((string) ($_POST['email'] ?? '')));
+                $err = account_send_code($e);
+                if (!$err) {
+                    $_SESSION['login_email'] = $e;
+                    redirect('/account?sent=1');
+                }
+            } elseif ($act === 'verify' && $pending !== '') {
+                $err = account_verify_code($pending, (string) ($_POST['code'] ?? ''));
+                if (!$err) {
+                    unset($_SESSION['login_email']);
+                    $next = (string) ($_SESSION['login_next'] ?? '');
+                    unset($_SESSION['login_next']);
+                    redirect(preg_match('#^/account/esim/[a-f0-9]{32}$#', $next) ? $next : '/account');
+                }
+                $step = 'code';
+            } elseif ($act === 'restart') {
+                unset($_SESSION['login_email']);
+                redirect('/account');
+            }
+        }
+        if ($pending !== '' && ($step === 'code' || isset($_GET['sent']))) {
+            $step = 'code';
+        }
+        render('account-signin', ['title' => 'Sign in to My eSIMs', 'noindex' => true, 'step' => $step, 'err' => $err, 'pending' => $pending]);
+        break;
+
+    case $path === '/account/logout' && $method === 'POST':
+        session_start();
+        csrf_check();
+        account_sign_out();
+        redirect('/account');
+
+    case (bool) preg_match('#^/account/esim/([a-f0-9]{32})$#', $path, $m):
+        session_start();
+        $email = account_email();
+        if (!$email) {
+            $_SESSION['login_next'] = $path;
+            redirect('/account');
+        }
+        $order = account_order($email, $m[1]);
+        if (!$order) {
+            not_found();
+        }
+        $msg = null;
+        if ($method === 'POST') {
+            csrf_check();
+            if (($_POST['action'] ?? '') === 'topup') {
+                $block = topup_blocker($order);
+                $opt = null;
+                foreach ($block ? [] : topup_options($order) as $o2) {
+                    if ($o2['code'] === (string) ($_POST['package'] ?? '')) {
+                        $opt = $o2;
+                    }
+                }
+                if (!$opt) {
+                    $msg = ['err', $block ?: 'That top-up isn\'t available any more. Please choose another.'];
+                } elseif (demo_mode() && preg_match('/^(sk|rk)_live_/', (string) setting('stripe_secret_key', ''))) {
+                    $msg = ['err', 'Top-ups aren\'t available just yet.'];
+                } else {
+                    $t = topup_create($order, $opt);
+                    if (demo_mode() && setting('stripe_secret_key', '') === '') {
+                        topup_mark_paid($t, ['id' => 'demo']);
+                        redirect('/account/esim/' . $order['token'] . '?topup=' . $t['token']);
+                    }
+                    $s = stripe_checkout_topup($t, $order);
+                    if (empty($s['url'])) {
+                        log_event((int) $order['id'], 'stripe_error', $s['error']['message'] ?? 'Top-up checkout failed');
+                        $msg = ['err', 'Payment isn\'t available right now. Please try again in a few minutes.'];
+                    } else {
+                        topup_update((int) $t['id'], ['stripe_session' => $s['id']]);
+                        redirect($s['url'], 303);
+                    }
+                }
+            }
+        }
+        if (isset($_GET['topup']) && ($t = topup_by('token', (string) $_GET['topup'])) && (int) $t['order_id'] === (int) $order['id']) {
+            ignore_user_abort(true);
+            $t = topup_check_stripe($t);
+            if ($t['status'] === 'paid') {
+                topup_fulfil($t);
+                $t = topup_by('id', (string) $t['id']);
+            }
+            $msg = match ($t['status']) {
+                'done' => ['ok', 'Done! ' . $t['name'] . ' has been added to this eSIM. There\'s nothing new to install.'],
+                'pending_payment' => ['info', 'We\'re confirming your payment. Refresh this page in a moment.'],
+                'failed', 'applying' => ['err', 'Your payment went through, but we couldn\'t add the data straight away. We\'ve been alerted and will sort it out shortly.'],
+                default => null,
+            };
+        } elseif (isset($_GET['cancelled'])) {
+            $msg = ['info', 'Top-up cancelled. You haven\'t been charged.'];
+        }
+        $block = topup_blocker($order);
+        render('account-esim', ['title' => $order['plan_name'], 'noindex' => true, 'order' => $order, 'live' => esim_live($order),
+            'block' => $block, 'options' => $block ? [] : topup_options($order), 'topups' => account_topups($order), 'msg' => $msg]);
+        break;
+
     case $path === '/webhook/stripe' && $method === 'POST':
         $payload = (string) file_get_contents('php://input');
         $event = stripe_verify($payload, (string) ($_SERVER['HTTP_STRIPE_SIGNATURE'] ?? ''));
@@ -225,6 +335,16 @@ switch (true) {
         $obj = $event['data']['object'] ?? [];
         if (in_array($event['type'] ?? '', ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)
             && ($obj['payment_status'] ?? '') === 'paid') {
+            if (!empty($obj['metadata']['topup_token']) && ($t = topup_by('token', (string) $obj['metadata']['topup_token']))) {
+                ignore_user_abort(true);
+                header('Content-Type: application/json');
+                echo '{"received":true}';
+                if (function_exists('fastcgi_finish_request')) {
+                    fastcgi_finish_request();
+                }
+                topup_mark_paid($t, $obj);
+                exit;
+            }
             $order = order_by('token', (string) ($obj['metadata']['order_token'] ?? $obj['client_reference_id'] ?? ''));
             if ($order) {
                 // Reply to Stripe first, then do the slower supplier work.
@@ -263,6 +383,7 @@ switch (true) {
             json_out(['error' => 'forbidden'], 403);
         }
         $n = orders_retry_pending();
+        topups_retry_pending();
         if (setting('last_sync', '') < date('Y-m-d H:i:s', time() - 86400)) {
             catalog_sync();
         }
@@ -303,7 +424,7 @@ switch (true) {
 
     case $path === '/robots.txt':
         header('Content-Type: text/plain');
-        echo "User-agent: *\nDisallow: /admin\nDisallow: /order/\nDisallow: /partner/\nDisallow: /checkout\nDisallow: /webhook/\nSitemap: " . base_url('sitemap.xml') . "\n";
+        echo "User-agent: *\nDisallow: /admin\nDisallow: /order/\nDisallow: /partner/\nDisallow: /checkout\nDisallow: /account\nDisallow: /webhook/\nSitemap: " . base_url('sitemap.xml') . "\n";
         break;
 
     default:

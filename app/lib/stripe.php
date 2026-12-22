@@ -50,6 +50,33 @@ function stripe_checkout(array $order, string $email): array
     ]);
 }
 
+function stripe_checkout_topup(array $t, array $o): array
+{
+    return stripe_call('POST', '/checkout/sessions', [
+        'mode' => 'payment',
+        'customer_email' => $o['email'] ?: null,
+        'client_reference_id' => 'topup:' . $t['token'],
+        'success_url' => base_url('account/esim/' . $o['token'] . '?topup=' . $t['token']),
+        'cancel_url' => base_url('account/esim/' . $o['token'] . '?cancelled=1'),
+        'line_items' => [[
+            'quantity' => 1,
+            'price_data' => [
+                'currency' => 'gbp',
+                'unit_amount' => (int) $t['amount_pence'],
+                'product_data' => [
+                    'name' => 'Top-up: ' . $t['name'],
+                    'description' => 'Added to your ' . $o['plan_name'] . ' eSIM. Nothing new to install.',
+                ],
+            ],
+        ]],
+        'metadata' => ['topup_token' => $t['token'], 'order_ref' => $t['ref']],
+        'payment_intent_data' => [
+            'description' => 'Roam365 ' . $t['ref'] . ' – top-up ' . $t['name'],
+            'metadata' => ['topup_token' => $t['token'], 'order_ref' => $t['ref']],
+        ],
+    ]);
+}
+
 function stripe_refund(string $paymentIntent, ?int $amountPence = null): array
 {
     $p = ['payment_intent' => $paymentIntent];

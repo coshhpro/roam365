@@ -118,6 +118,26 @@ switch ($sub) {
             if ($act === 'retry') {
                 $o['status'] === 'failed' || $o['status'] === 'paid' ? order_fulfil($o) : order_poll($o);
                 admin_flash('Checked with the supplier.');
+            } elseif (in_array($act, ['topup_retry', 'topup_done', 'topup_refund'], true)) {
+                $t = topup_by('id', (string) (int) ($_POST['topup'] ?? 0));
+                if ($t && (int) $t['order_id'] === (int) $o['id']) {
+                    if ($act === 'topup_retry' && $t['status'] === 'failed') {
+                        admin_flash(topup_fulfil($t) ? 'Top-up added.' : 'Still failing: ' . (topup_by('id', (string) $t['id'])['last_error'] ?? ''), 'ok');
+                    } elseif ($act === 'topup_done' && $t['status'] === 'failed') {
+                        topup_update((int) $t['id'], ['status' => 'done', 'last_error' => null]);
+                        log_event((int) $o['id'], 'topup_done', 'Marked as added by admin: ' . $t['name']);
+                        admin_flash('Top-up marked as added.');
+                    } elseif ($act === 'topup_refund' && $t['stripe_payment_intent'] && in_array($t['status'], ['failed', 'done'], true)) {
+                        $r = stripe_refund((string) $t['stripe_payment_intent']);
+                        if (!empty($r['id'])) {
+                            topup_update((int) $t['id'], ['status' => 'refunded']);
+                            log_event((int) $o['id'], 'refund', 'Top-up ' . $t['ref'] . ' refunded ' . money($t['amount_pence'] / 100));
+                            admin_flash('Top-up refunded.');
+                        } else {
+                            admin_flash('Stripe refund failed: ' . ($r['error']['message'] ?? 'unknown'), 'err');
+                        }
+                    }
+                }
             } elseif ($act === 'resend') {
                 admin_flash(mail_esim_ready($o) ? 'eSIM email sent again to ' . $o['email'] : 'Email could not be sent.', 'ok');
             } elseif ($act === 'refund') {
@@ -148,7 +168,9 @@ switch ($sub) {
             $u = esim_usage($o['esim_tran_no']);
             $usage = esim_ok($u) ? ($u['obj']['esimUsageList'][0] ?? null) : null;
         }
-        admin_render('order', ['title' => 'Order ' . $o['ref'], 'o' => $o, 'events' => $ev->fetchAll(), 'usage' => $usage]);
+        $tp = db()->prepare('SELECT * FROM topups WHERE order_id = ? ORDER BY id DESC');
+        $tp->execute([$o['id']]);
+        admin_render('order', ['title' => 'Order ' . $o['ref'], 'o' => $o, 'events' => $ev->fetchAll(), 'usage' => $usage, 'topups' => $tp->fetchAll()]);
         break;
 
     case '/destinations':

@@ -149,6 +149,46 @@ SQL2);
     // Friends & family: about break-even plus 15% (created once; manage in Admin › Codes).
     $pdo->exec("INSERT OR IGNORE INTO promo_codes(code, kind, value, active, note, created_at)
         VALUES('FAMILY-7Z2S', 'costplus', 15, 1, 'Friends & family: cost + 15%', datetime('now'))");
+    // Customer accounts (sign in with a code by email) and top-ups.
+    $pdo->exec(<<<SQL3
+CREATE TABLE IF NOT EXISTS customers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  created_at TEXT NOT NULL,
+  last_login_at TEXT
+);
+CREATE TABLE IF NOT EXISTS login_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL COLLATE NOCASE,
+  code_hash TEXT NOT NULL,
+  ip TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  used INTEGER NOT NULL DEFAULT 0,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS login_codes_email ON login_codes(email);
+CREATE TABLE IF NOT EXISTS topups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token TEXT NOT NULL UNIQUE,
+  ref TEXT,
+  order_id INTEGER NOT NULL,
+  status TEXT NOT NULL,          -- pending_payment | paid | done | failed | refunded
+  package_code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  gb REAL,
+  days INTEGER,
+  amount_pence INTEGER NOT NULL,
+  cost_usd REAL,
+  stripe_session TEXT,
+  stripe_payment_intent TEXT,
+  last_error TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS topups_order ON topups(order_id);
+CREATE INDEX IF NOT EXISTS orders_email ON orders(email COLLATE NOCASE);
+SQL3);
     // Facebook group partner codes: 10% off, one per group so sales can be tracked.
     $pdo->exec("INSERT OR IGNORE INTO promo_codes(code, kind, value, active, note, created_at)
         VALUES('ADEJE10', 'percent', 10, 1, 'FB group: Costa Adeje Tenerife members', datetime('now'))");

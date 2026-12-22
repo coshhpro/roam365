@@ -8,6 +8,7 @@ if (PHP_SAPI !== 'cli') {
 putenv('ROAM_PUBLIC=' . dirname(__DIR__, 2) . '/public_html');
 require __DIR__ . '/bootstrap.php';
 $n = orders_retry_pending();
+topups_retry_pending();
 $msg = date('c') . " checked $n";
 if ((string) setting('last_sync', '') < date('Y-m-d H:i:s', time() - 86400) || !db()->query('SELECT COUNT(*) FROM plans WHERE daily = 1')->fetchColumn()) {
     $msg .= ' | ' . catalog_sync();
