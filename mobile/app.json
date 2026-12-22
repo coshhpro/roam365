@@ -54,7 +54,16 @@
       "typedRoutes": true
     },
     "extra": {
-      "apiUrl": "https://roam365.co.uk/api/v1"
-    }
+      "apiUrl": "https://roam365.co.uk/api/v1",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "2fc576f3-3deb-4c0c-92e7-73051860e250"
+      }
+    },
+    "owner": "roam365uk"
   }
 }
