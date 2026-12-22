@@ -16,7 +16,8 @@
         "ITSAppUsesNonExemptEncryption": false,
         "LSApplicationQueriesSchemes": [
           "whatsapp"
-        ]
+        ],
+        "NSCameraUsageDescription": "Roam365 uses the camera only if you choose to scan your card to fill in your payment details."
       }
     },
     "android": {
