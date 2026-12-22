@@ -94,7 +94,8 @@ switch (true) {
     case $route === '/config' && $method === 'GET':
         // Lets the app show a message or require an update without a new release.
         json_out(['min_version' => (string) setting('app_min_version', '1.0.0'), 'notice' => (string) setting('app_notice', ''),
-            'support_email' => setting('support_email'), 'whatsapp' => setting('whatsapp'), 'demo' => demo_mode()]);
+            'support_email' => setting('support_email'), 'whatsapp' => setting('whatsapp'), 'demo' => demo_mode(),
+            'publishable_key' => setting('stripe_publishable_key'), 'native_pay' => setting('app_native_pay', '1') === '1' && !demo_mode()]);
 
     case $route === '/auth/code' && $method === 'POST':
         $err = account_send_code((string) ($in['email'] ?? ''));
@@ -157,6 +158,16 @@ switch (true) {
         if (demo_mode() && setting('stripe_secret_key', '') === '') {
             topup_mark_paid($t, ['id' => 'demo']);
             json_out(['topup' => $t['token'], 'checkout_url' => base_url('app/return?to=' . rawurlencode('topup/' . $t['token']))]);
+        }
+        if (!empty($in['native'])) {
+            $pi = stripe_payment_intent((int) $t['amount_pence'], (string) $o['email'], 'Roam365 ' . $t['ref'] . ' – top-up ' . $t['name'],
+                ['topup_token' => $t['token'], 'order_ref' => (string) $t['ref']]);
+            if (empty($pi['client_secret'])) {
+                api_fail('Payment isn\'t available right now. Please try again in a few minutes.', 503, 'payment');
+            }
+            topup_update((int) $t['id'], ['stripe_payment_intent' => $pi['id']]);
+            json_out(['topup' => $t['token'], 'client_secret' => $pi['client_secret'], 'amount_label' => money($t['amount_pence'] / 100),
+                'publishable_key' => setting('stripe_publishable_key'), 'email' => $o['email']]);
         }
         $s = stripe_checkout_topup($t, $o, true);
         if (empty($s['url'])) {
@@ -229,11 +240,16 @@ switch (true) {
         [$code, $days] = array_pad(explode(':', (string) ($in['plan'] ?? ''), 2), 2, '0');
         $email = trim((string) ($in['email'] ?? '')) ?: (api_email() ?? '');
         $promo = !empty($in['code']) ? promo_get((string) $in['code']) : null;
-        $r = checkout_start(plan_get($code), (int) $days, $email, !empty($in['compatible']), $promo, true);
+        $native = !empty($in['native']) && !demo_mode();
+        $r = checkout_start(plan_get($code), (int) $days, $email, !empty($in['compatible']), $promo, true, $native);
         if (isset($r['error'])) {
             $msgs = ['invalid' => 'Please check your email address and confirm your phone supports eSIM.', 'not_found' => 'That plan isn\'t available any more.',
                 'closed' => 'Roam365 isn\'t taking orders just yet.', 'payment' => 'Payment isn\'t available right now. Please try again in a few minutes.'];
             api_fail($msgs[$r['error']] ?? 'Something went wrong.', $r['error'] === 'invalid' ? 422 : 503, $r['error']);
+        }
+        if (isset($r['client_secret'])) {
+            json_out(['order' => $r['order']['token'], 'client_secret' => $r['client_secret'], 'amount_label' => money($r['order']['amount_pence'] / 100),
+                'publishable_key' => setting('stripe_publishable_key'), 'email' => $email]);
         }
         json_out(['order' => $r['order']['token'], 'checkout_url' => $r['url'] ?? $r['redirect']]);
 

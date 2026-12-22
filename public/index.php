@@ -330,6 +330,21 @@ switch (true) {
             json_out(['error' => 'bad signature'], 400);
         }
         $obj = $event['data']['object'] ?? [];
+        if (($event['type'] ?? '') === 'payment_intent.succeeded') {
+            // Paid in the app's native payment sheet.
+            ignore_user_abort(true);
+            header('Content-Type: application/json');
+            echo '{"received":true}';
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
+            if (!empty($obj['metadata']['topup_token']) && ($t = topup_by('token', (string) $obj['metadata']['topup_token']))) {
+                topup_check_stripe($t);
+            } elseif (!empty($obj['metadata']['order_token']) && ($o = order_by('token', (string) $obj['metadata']['order_token']))) {
+                order_check_stripe($o);
+            }
+            exit;
+        }
         if (in_array($event['type'] ?? '', ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)
             && ($obj['payment_status'] ?? '') === 'paid') {
             if (!empty($obj['metadata']['topup_token']) && ($t = topup_by('token', (string) $obj['metadata']['topup_token']))) {

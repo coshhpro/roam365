@@ -56,8 +56,8 @@ function order_mark_paid(array $order, array $session, bool $wait = true): void
     order_update((int) $order['id'], [
         'email' => $session['customer_details']['email'] ?? $order['email'],
         'name' => $session['customer_details']['name'] ?? null,
-        'stripe_session' => $session['id'] ?? null,
-        'stripe_payment_intent' => $session['payment_intent'] ?? null,
+        'stripe_session' => $session['id'] ?? $order['stripe_session'],
+        'stripe_payment_intent' => $session['payment_intent'] ?? $order['stripe_payment_intent'],
     ]);
     if (!empty($order['promo_code'])) {
         db()->prepare('UPDATE promo_codes SET uses = uses + 1 WHERE code = ?')->execute([$order['promo_code']]);
@@ -170,6 +170,16 @@ function order_poll(array $order): bool
 /** Ask Stripe directly whether a checkout was paid (backup for a missed or slow webhook). */
 function order_check_stripe(array $order): array
 {
+    if ($order['status'] === 'pending_payment' && empty($order['stripe_session']) && !empty($order['stripe_payment_intent'])) {
+        // Paid in the app's payment sheet: ask Stripe about the PaymentIntent.
+        $pi = stripe_call('GET', '/payment_intents/' . rawurlencode((string) $order['stripe_payment_intent']));
+        if (($pi['status'] ?? '') === 'succeeded' && ($pi['metadata']['order_token'] ?? '') === $order['token']) {
+            log_event((int) $order['id'], 'stripe_check', 'App payment confirmed with Stripe');
+            order_mark_paid($order, ['id' => null, 'payment_intent' => $pi['id'], 'customer_details' => ['email' => $order['email']]], false);
+            return order_by('id', (string) $order['id']);
+        }
+        return $order;
+    }
     if ($order['status'] !== 'pending_payment' || empty($order['stripe_session'])) {
         return $order;
     }
@@ -185,7 +195,7 @@ function order_check_stripe(array $order): array
 function orders_retry_pending(): int
 {
     $n = 0;
-    foreach (db()->query("SELECT * FROM orders WHERE status = 'pending_payment' AND stripe_session IS NOT NULL AND created_at > datetime('now','-2 days')")->fetchAll() as $o) {
+    foreach (db()->query("SELECT * FROM orders WHERE status = 'pending_payment' AND (stripe_session IS NOT NULL OR stripe_payment_intent IS NOT NULL) AND created_at > datetime('now','-2 days')")->fetchAll() as $o) {
         order_check_stripe($o);
     }
     $rows = db()->query("SELECT * FROM orders WHERE status IN ('paid','ordering') AND created_at > datetime('now','-2 days')")->fetchAll();
@@ -218,7 +228,7 @@ function order_status_label(string $s): string
  * Start a checkout (website or app). Returns ['url'=>Stripe URL,'order'=>...], ['redirect'=>local URL,'order'=>...] (demo)
  * or ['error'=>'invalid'|'not_found'|'closed'|'payment'].
  */
-function checkout_start(?array $plan, int $days, string $email, bool $compatible, ?array $promo, bool $app = false): array
+function checkout_start(?array $plan, int $days, string $email, bool $compatible, ?array $promo, bool $app = false, bool $native = false): array
 {
     if (!$plan || $plan['hidden'] || !filter_var($email, FILTER_VALIDATE_EMAIL) || !$compatible) {
         return ['error' => 'invalid'];
@@ -239,6 +249,16 @@ function checkout_start(?array $plan, int $days, string $email, bool $compatible
     if (demo_mode() && setting('stripe_secret_key', '') === '') {
         order_mark_paid($order, ['id' => 'demo', 'customer_details' => ['email' => $email]]);
         return ['redirect' => $app ? base_url('app/return?to=' . rawurlencode('order/' . $order['token'])) : '/order/' . $order['token'] . '?paid=1', 'order' => $order];
+    }
+    if ($native) {
+        $pi = stripe_payment_intent((int) $order['amount_pence'], $email, 'Roam365 ' . $order['ref'] . ' – ' . $order['plan_name'],
+            ['order_token' => $order['token'], 'order_ref' => $order['ref']]);
+        if (empty($pi['client_secret'])) {
+            log_event((int) $order['id'], 'stripe_error', $pi['error']['message'] ?? 'PaymentIntent failed');
+            return ['error' => 'payment'];
+        }
+        order_update((int) $order['id'], ['stripe_payment_intent' => $pi['id']]);
+        return ['client_secret' => $pi['client_secret'], 'order' => $order];
     }
     $s = stripe_checkout($order, $email, $app);
     if (empty($s['url'])) {

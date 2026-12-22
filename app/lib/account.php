@@ -333,7 +333,7 @@ function topup_mark_paid(array $t, array $session): void
     if ($st->rowCount() !== 1) {
         return;
     }
-    topup_update((int) $t['id'], ['stripe_session' => $session['id'] ?? $t['stripe_session'], 'stripe_payment_intent' => $session['payment_intent'] ?? null]);
+    topup_update((int) $t['id'], ['stripe_session' => $session['id'] ?? $t['stripe_session'], 'stripe_payment_intent' => $session['payment_intent'] ?? $t['stripe_payment_intent']]);
     log_event((int) $t['order_id'], 'topup_paid', 'Top-up paid ' . money($t['amount_pence'] / 100) . ' (' . $t['name'] . ')');
     topup_fulfil(topup_by('id', (string) $t['id']));
 }
@@ -383,6 +383,14 @@ function topup_fulfil(array $t): bool
 
 function topup_check_stripe(array $t): array
 {
+    if ($t['status'] === 'pending_payment' && empty($t['stripe_session']) && !empty($t['stripe_payment_intent'])) {
+        $pi = stripe_call('GET', '/payment_intents/' . rawurlencode((string) $t['stripe_payment_intent']));
+        if (($pi['status'] ?? '') === 'succeeded' && ($pi['metadata']['topup_token'] ?? '') === $t['token']) {
+            topup_mark_paid($t, ['id' => null, 'payment_intent' => $pi['id']]);
+            return topup_by('id', (string) $t['id']);
+        }
+        return $t;
+    }
     if ($t['status'] !== 'pending_payment' || empty($t['stripe_session'])) {
         return $t;
     }
@@ -397,7 +405,7 @@ function topup_check_stripe(array $t): array
 /** Cron: finish paid top-ups that weren't applied. */
 function topups_retry_pending(): void
 {
-    foreach (db()->query("SELECT * FROM topups WHERE status = 'pending_payment' AND stripe_session IS NOT NULL AND created_at > datetime('now','-2 days')")->fetchAll() as $t) {
+    foreach (db()->query("SELECT * FROM topups WHERE status = 'pending_payment' AND (stripe_session IS NOT NULL OR stripe_payment_intent IS NOT NULL) AND created_at > datetime('now','-2 days')")->fetchAll() as $t) {
         topup_check_stripe($t);
     }
     foreach (db()->query("SELECT * FROM topups WHERE status = 'paid'")->fetchAll() as $t) {

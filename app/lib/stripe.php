@@ -77,6 +77,19 @@ function stripe_checkout_topup(array $t, array $o, bool $app = false): array
     ]);
 }
 
+/** PaymentIntent for the app's native payment sheet (cards and Apple Pay). */
+function stripe_payment_intent(int $amountPence, string $email, string $description, array $metadata): array
+{
+    return stripe_call('POST', '/payment_intents', [
+        'amount' => $amountPence,
+        'currency' => 'gbp',
+        'payment_method_types' => ['card'],
+        'receipt_email' => $email ?: null,
+        'description' => $description,
+        'metadata' => $metadata,
+    ]);
+}
+
 function stripe_refund(string $paymentIntent, ?int $amountPence = null): array
 {
     $p = ['payment_intent' => $paymentIntent];
